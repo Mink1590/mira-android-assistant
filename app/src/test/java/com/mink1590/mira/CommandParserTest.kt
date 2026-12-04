@@ -21,6 +21,11 @@ class CommandParserTest {
     }
 
     @Test
+    fun parsesHindiScriptCommand() {
+        assertEquals("WhatsApp", CommandParser.appToOpen("WhatsApp खोलो"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }
