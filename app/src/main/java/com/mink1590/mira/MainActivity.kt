@@ -47,6 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import java.util.Locale
 
+private const val STATE_REMINDER_PERMISSION_DELAY = "reminder_permission_delay"
+private const val STATE_REMINDER_PERMISSION_MESSAGE = "reminder_permission_message"
+
 class MainActivity : ComponentActivity(), RecognitionListener {
     private var speechRecognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
@@ -116,6 +119,11 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        reminderAwaitingPermission = ReminderPermissionHandoff.restore(
+            savedInstanceState?.takeIf { it.containsKey(STATE_REMINDER_PERMISSION_DELAY) }
+                ?.getInt(STATE_REMINDER_PERMISSION_DELAY),
+            savedInstanceState?.getString(STATE_REMINDER_PERMISSION_MESSAGE)
+        )
         ReminderScheduler.restore(this)
         speechLanguage.value = getSharedPreferences("mira_settings", MODE_PRIVATE)
             .getString("speech_language", "en-US") ?: "en-US"
@@ -726,6 +734,14 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                 it.setRecognitionListener(this)
             }
         }.getOrNull()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        reminderAwaitingPermission?.let { reminder ->
+            outState.putInt(STATE_REMINDER_PERMISSION_DELAY, reminder.delayMinutes)
+            outState.putString(STATE_REMINDER_PERMISSION_MESSAGE, reminder.message)
+        }
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
