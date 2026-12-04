@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val pendingPhoneNumber = mutableStateOf<String?>(null)
     private val pendingContactName = mutableStateOf<String?>(null)
     private val pendingReminder = mutableStateOf<ReminderRequest?>(null)
+    private val pendingMessageDraft = mutableStateOf<MessageDraftRequest?>(null)
     private val backendUrl = mutableStateOf("")
     private val backendTokenInput = mutableStateOf("")
     private val backendConfigured = mutableStateOf(false)
@@ -155,7 +156,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     onCancelContactPicker = ::cancelContactPicker,
                     pendingReminder = pendingReminder.value,
                     onConfirmReminder = ::confirmReminder,
-                    onCancelReminder = ::cancelReminder,
+                    onCancelReminder = ::cancelReminder,\n                    pendingMessageDraft = pendingMessageDraft.value,\n                    onConfirmMessageDraft = ::openWhatsAppDraft,\n                    onCancelMessageDraft = ::cancelMessageDraft,
                     backendUrl = backendUrl.value,
                     backendTokenInput = backendTokenInput.value,
                     backendConfigured = backendConfigured.value,
@@ -229,6 +230,25 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         backendTokenInput.value = ""
         backendConfigured.value = false
         backendStatus.value = "AI backend disconnected"
+    }
+
+    private fun openWhatsAppDraft() {
+        val draft = pendingMessageDraft.value ?: return
+        pendingMessageDraft.value = null
+        val uri = Uri.parse("https://wa.me/${draft.phoneNumber}?text=${Uri.encode(draft.message)}")
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage("com.whatsapp"))
+            status.value = "WhatsApp draft opened; review and tap Send"
+            speak("Your WhatsApp draft is ready. Please review it and tap Send yourself.")
+        } catch (exception: Exception) {
+            status.value = "WhatsApp is not installed or could not be opened"
+            speak("I couldn't open WhatsApp.")
+        }
+    }
+
+    private fun cancelMessageDraft() {
+        pendingMessageDraft.value = null
+        status.value = "Message draft cancelled"
     }
 
     private fun testBackendConnection() {
@@ -427,6 +447,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun handleCommand(spokenText: String) {
+        val messageDraft = CommandParser.parseWhatsAppDraft(spokenText)
+        if (messageDraft != null) {
+            pendingMessageDraft.value = messageDraft
+            status.value = "Confirm WhatsApp draft"
+            speak("I prepared a WhatsApp draft for ${messageDraft.phoneNumber}. Please confirm on screen.")
+            return
+        }
+
+
         if (CommandParser.isCancelReminderCommand(spokenText)) {
             cancelLastReminder()
             return
@@ -614,7 +643,7 @@ private fun MiraHome(
     onCancelContactPicker: () -> Unit,
     pendingReminder: ReminderRequest?,
     onConfirmReminder: () -> Unit,
-    onCancelReminder: () -> Unit,
+    onCancelReminder: () -> Unit,\n    pendingMessageDraft: MessageDraftRequest?,\n    onConfirmMessageDraft: () -> Unit,\n    onCancelMessageDraft: () -> Unit,
     backendUrl: String,
     backendTokenInput: String,
     backendConfigured: Boolean,
@@ -745,6 +774,22 @@ private fun MiraHome(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+
+    if (pendingMessageDraft != null) {
+        AlertDialog(
+            onDismissRequest = onCancelMessageDraft,
+            title = { Text("Confirm WhatsApp draft") },
+            text = {
+                Text("Open WhatsApp with this message to +${pendingMessageDraft.phoneNumber}? Mira will not send it; you must review and tap Send.")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmMessageDraft) { Text("Open WhatsApp") }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelMessageDraft) { Text("Cancel") }
+            }
+        )
     }
 
     if (pendingReminder != null) {

@@ -12,6 +12,7 @@ Mira AI is an Android-first personal voice assistant. The current milestone focu
 - Stop-listening, repeat-last-response, and spoken Help commands, plus an on-screen Stop control.
 - Confirmed phone-number dialing: Mira opens the Android dialer only after an in-app confirmation and never places the call.
 - Contact-based dialing uses Android's contact picker; the user selects a phone number, then confirms opening the dialer. No broad contacts permission is requested.
+- WhatsApp drafts can be prepared for a phone number after in-app confirmation; Mira opens WhatsApp with the text prefilled, and the user must review and tap Send. Messages are never sent automatically.
 - Local reminder scheduling supports short English and Hindi requests, with confirmation, cancellation of the last pending reminder, and Android notifications. Reminders use inexact alarms and are not restored after a device reboot.
 - Unit tests for English/Hindi app commands, aliases, and utility commands.
 - Optional Android AccessibilityService for reading visible screen text after the user explicitly enables it in Android Settings.

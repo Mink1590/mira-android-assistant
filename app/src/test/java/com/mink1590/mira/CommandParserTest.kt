@@ -125,6 +125,19 @@ class CommandParserTest {
     }
 
     @Test
+    fun parsesWhatsAppDraftWithoutSendingIt() {
+        assertEquals(
+            MessageDraftRequest("919876543210", "Hello there"),
+            CommandParser.parseWhatsAppDraft("WhatsApp 98765-43210 saying Hello there")
+        )
+        assertEquals(
+            MessageDraftRequest("447700900123", "Hi"),
+            CommandParser.parseWhatsAppDraft("Send WhatsApp to +44 7700 900123 saying Hi")
+        )
+        assertNull(CommandParser.parseWhatsAppDraft("WhatsApp Mum saying hello"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }

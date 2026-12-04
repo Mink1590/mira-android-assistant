@@ -7,8 +7,28 @@ import java.util.Locale
  * Side-effectful commands must be handled by a separate confirmation flow.
  */
 data class ReminderRequest(val delayMinutes: Int, val message: String)
+data class MessageDraftRequest(val phoneNumber: String, val message: String)
 
 object CommandParser {
+    fun parseWhatsAppDraft(spokenText: String): MessageDraftRequest? {
+        val cleaned = spokenText.trim()
+            .replace(Regex("(?i)^mira[, ]*"), "")
+            .replace(Regex("[?.!,]+$"), "")
+            .trim()
+        val match = Regex("(?i)^(?:send\\s+)?(?:whatsapp|message|text)(?:\\s+to)?\\s+([+\\d][\\d\\s().-]{5,})\\s+(?:saying|message)\\s+(.+)$")
+            .matchEntire(cleaned) ?: return null
+        val normalized = normalizePhoneNumber(match.groupValues[1]) ?: return null
+        val digits = normalized.removePrefix("+")
+        val internationalNumber = when {
+            digits.length == 10 -> "91$digits"
+            digits.length in 11..15 -> digits
+            else -> return null
+        }
+        val message = match.groupValues[2].trim()
+        if (message.length !in 2..500) return null
+        return MessageDraftRequest(internationalNumber, message)
+    }
+
     fun isCancelReminderCommand(spokenText: String): Boolean {
         val command = spokenText.trim().lowercase(Locale.ROOT)
         return command in setOf("cancel reminder", "cancel my reminder", "रिमाइंडर रद्द करो")
