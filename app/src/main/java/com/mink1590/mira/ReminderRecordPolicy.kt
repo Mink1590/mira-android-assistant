@@ -6,6 +6,7 @@ internal object ReminderRecordPolicy {
 
     fun isValid(record: ReminderRecord): Boolean =
         record.id > 0 &&
+            record.message.length in 2..120 &&
             record.message.trim().length in 2..120 &&
             record.triggerAtMillis >= 0L &&
             record.createdAtMillis >= 0L
