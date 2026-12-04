@@ -241,12 +241,17 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         val uri = Uri.parse("https://wa.me/${draft.phoneNumber}?text=${Uri.encode(draft.message)}")
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage("com.whatsapp"))
-            status.value = "WhatsApp draft opened; review and tap Send"
-            speak("Your WhatsApp draft is ready. Please review it and tap Send yourself.")
-        } catch (exception: Exception) {
-            status.value = "WhatsApp is not installed or could not be opened"
-            speak("I couldn't open WhatsApp.")
+        } catch (primaryException: Exception) {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage("com.whatsapp.w4b"))
+            } catch (businessException: Exception) {
+                status.value = "WhatsApp is not installed or could not be opened"
+                speak("I couldn't open WhatsApp.")
+                return
+            }
         }
+        status.value = "WhatsApp draft opened; review and tap Send"
+        speak("Your WhatsApp draft is ready. Please review it and tap Send yourself.")
     }
 
     private fun cancelMessageDraft() {
@@ -787,7 +792,7 @@ private fun MiraHome(
             onDismissRequest = onCancelMessageDraft,
             title = { Text("Confirm WhatsApp draft") },
             text = {
-                Text("Open WhatsApp with this message to +${pendingMessageDraft.phoneNumber}? Mira will not send it; you must review and tap Send.")
+                Text("To: +${pendingMessageDraft.phoneNumber}\\n\\n${pendingMessageDraft.message}\\n\\nMira will not send it. Review and tap Send in WhatsApp.")
             },
             confirmButton = {
                 TextButton(onClick = onConfirmMessageDraft) { Text("Open WhatsApp") }
