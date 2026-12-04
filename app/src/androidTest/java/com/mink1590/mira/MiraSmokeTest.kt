@@ -75,6 +75,26 @@ class MiraSmokeTest {
     }
 
     @Test
+    fun reminderReceiverConsumesReminderWhenNotificationPermissionIsDenied() {
+        val context = composeRule.activity
+        val id = 41888
+        ReminderStore.clear(context)
+        ReminderStore.save(
+            context,
+            ReminderRecord(id, "permission test", System.currentTimeMillis() + 60_000L)
+        )
+        val intent = android.content.Intent(context, ReminderReceiver::class.java).apply {
+            putExtra(ReminderReceiver.EXTRA_MESSAGE, "permission test")
+            putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, id)
+        }
+
+        ReminderReceiver().onReceive(context, intent)
+
+        assertFalse(ReminderStore.pending(context).any { it.id == id })
+        ReminderStore.clear(context)
+    }
+
+    @Test
     fun legacyReminderIdCanBeCancelledAfterUpgrade() {
         val context = composeRule.activity
         val id = 41999
