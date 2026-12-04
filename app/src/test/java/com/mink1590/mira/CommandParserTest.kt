@@ -96,6 +96,20 @@ class CommandParserTest {
     }
 
     @Test
+    fun parsesEnglishAndHindiReminderRequests() {
+        assertEquals(
+            ReminderRequest(10, "drink water"),
+            CommandParser.parseReminderCommand("Remind me in 10 minutes to drink water")
+        )
+        assertEquals(
+            ReminderRequest(5, "पानी पीना"),
+            CommandParser.parseReminderCommand("मुझे 5 मिनट बाद पानी पीना याद दिलाना")
+        )
+        assertNull(CommandParser.parseReminderCommand("remind me in 0 minutes to stretch"))
+        assertNull(CommandParser.parseReminderCommand("remind me tomorrow"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }

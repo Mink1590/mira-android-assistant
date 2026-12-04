@@ -2,6 +2,8 @@ package com.mink1590.mira
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlarmManager
+import android.os.Build
 import android.content.Intent
 import android.provider.ContactsContract
 import android.net.Uri
@@ -49,6 +51,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val screenAccessEnabled = mutableStateOf(false)
     private val pendingPhoneNumber = mutableStateOf<String?>(null)
     private val pendingContactName = mutableStateOf<String?>(null)
+    private val pendingReminder = mutableStateOf<ReminderRequest?>(null)
+    private var reminderAwaitingPermission: ReminderRequest? = null
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
 
@@ -76,6 +80,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                 status.value = "Confirm before opening the dialer"
             }
         }
+    }
+
+    private val notificationPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val reminder = reminderAwaitingPermission
+        reminderAwaitingPermission = null
+        if (granted && reminder != null) scheduleReminder(reminder)
+        else if (reminder != null) status.value = "Notification permission is required for reminders."
     }
 
     private val microphonePermission = registerForActivityResult(
@@ -129,7 +142,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     onCancelDialer = ::cancelDialerLaunch,
                     pendingContactName = pendingContactName.value,
                     onConfirmContactPicker = ::openContactPicker,
-                    onCancelContactPicker = ::cancelContactPicker
+                    onCancelContactPicker = ::cancelContactPicker,
+                    pendingReminder = pendingReminder.value,
+                    onConfirmReminder = ::confirmReminder,
+                    onCancelReminder = ::cancelReminder
                 )
             }
         }
@@ -163,6 +179,44 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private fun cancelDialerLaunch() {
         pendingPhoneNumber.value = null
         status.value = "Dial request cancelled"
+    }
+
+    private fun confirmReminder() {
+        val reminder = pendingReminder.value ?: return
+        pendingReminder.value = null
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            reminderAwaitingPermission = reminder
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            scheduleReminder(reminder)
+        }
+    }
+
+    private fun scheduleReminder(reminder: ReminderRequest) {
+        val requestCode = System.currentTimeMillis().toInt()
+        val intent = Intent(this, ReminderReceiver::class.java).apply {
+            putExtra(ReminderReceiver.EXTRA_MESSAGE, reminder.message)
+            putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, requestCode)
+        }
+        val pendingIntent = android.app.PendingIntent.getBroadcast(
+            this,
+            requestCode,
+            intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
+        val triggerAt = System.currentTimeMillis() + reminder.delayMinutes * 60_000L
+        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
+        status.value = "Reminder set for ${reminder.delayMinutes} minutes"
+        speak("Reminder set. I'll remind you in ${reminder.delayMinutes} minutes to ${reminder.message}.")
+    }
+
+    private fun cancelReminder() {
+        pendingReminder.value = null
+        status.value = "Reminder cancelled"
     }
 
     private fun openContactPicker() {
@@ -253,6 +307,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun handleCommand(spokenText: String) {
+        val reminder = CommandParser.parseReminderCommand(spokenText)
+        if (reminder != null) {
+            pendingReminder.value = reminder
+            status.value = "Confirm reminder"
+            speak("Confirm a reminder in ${reminder.delayMinutes} minutes for ${reminder.message}.")
+            return
+        }
+
+
         if (CommandParser.isHelpCommand(spokenText)) {
             status.value = "Showing supported voice commands"
             speak("You can ask me to open an app, read your screen after enabling screen access, repeat my last response, stop listening, or open the dialer for a phone number or selected contact. I always ask before opening contacts or the dialer.")
@@ -423,7 +486,10 @@ private fun MiraHome(
     onCancelDialer: () -> Unit,
     pendingContactName: String?,
     onConfirmContactPicker: () -> Unit,
-    onCancelContactPicker: () -> Unit
+    onCancelContactPicker: () -> Unit,
+    pendingReminder: ReminderRequest?,
+    onConfirmReminder: () -> Unit,
+    onCancelReminder: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -505,6 +571,22 @@ private fun MiraHome(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+
+    if (pendingReminder != null) {
+        AlertDialog(
+            onDismissRequest = onCancelReminder,
+            title = { Text("Confirm reminder") },
+            text = {
+                Text("Remind you in ${pendingReminder.delayMinutes} minutes: ${pendingReminder.message}?")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmReminder) { Text("Set reminder") }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelReminder) { Text("Cancel") }
+            }
+        )
     }
 
     if (pendingContactName != null) {

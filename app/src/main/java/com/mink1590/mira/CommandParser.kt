@@ -6,7 +6,20 @@ import java.util.Locale
  * Parses only explicitly supported, low-risk commands.
  * Side-effectful commands must be handled by a separate confirmation flow.
  */
+data class ReminderRequest(val delayMinutes: Int, val message: String)
+
 object CommandParser {
+    fun parseReminderCommand(spokenText: String): ReminderRequest? {
+        val text = spokenText.trim()
+        val english = Regex("(?i)^remind me in (\\d{1,4}) minutes? to (.+)$").matchEntire(text)
+        val hindi = Regex("^मुझे\\s+(\\d{1,4})\\s+मिनट\\s+बाद\\s+(.+?)\\s+याद दिलाना$").matchEntire(text)
+        val match = english ?: hindi ?: return null
+        val minutes = match.groupValues[1].toIntOrNull() ?: return null
+        val message = match.groupValues[2].trim()
+        if (minutes !in 1..10080 || message.length !in 2..120) return null
+        return ReminderRequest(minutes, message)
+    }
+
     fun isHelpCommand(spokenText: String): Boolean {
         val command = spokenText.trim().lowercase(Locale.ROOT)
         return command in setOf("help", "commands", "what can you do", "मदद", "तुम क्या कर सकती हो")
