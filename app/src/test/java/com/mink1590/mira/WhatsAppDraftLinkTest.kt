@@ -23,7 +23,7 @@ class WhatsAppDraftLinkTest {
             MessageDraftRequest("919876543210", "Please call me")
         )
 
-        assertEquals("https://wa.me", link.substringBefore("/", ""))
+        assertEquals("https://wa.me/919876543210", link.substringBefore("?"))
         assertFalse(link.contains("send="))
         assertFalse(link.contains("action=send"))
     }
