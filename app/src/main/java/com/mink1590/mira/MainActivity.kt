@@ -68,6 +68,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private var reminderAwaitingPermission: ReminderRequest? = null
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
+    private var suppressNextRecognitionError = false
 
     private val contactPicker = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -441,6 +442,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun stopListening() {
+        suppressNextRecognitionError = true
         speechRecognizer?.cancel()
         status.value = "Stopped listening"
     }
@@ -452,6 +454,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             return
         }
 
+        suppressNextRecognitionError = false
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage.value)
@@ -584,8 +587,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
 
         if (CommandParser.isStopListening(spokenText)) {
-            speechRecognizer?.cancel()
-            status.value = "Stopped listening"
+            stopListening()
             speak("Okay, I'll stop listening.")
             return
         }
@@ -653,6 +655,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onBufferReceived(buffer: ByteArray?) {}
     override fun onEndOfSpeech() { status.value = "Processing speech…" }
     override fun onError(error: Int) {
+        if (suppressNextRecognitionError) {
+            suppressNextRecognitionError = false
+            return
+        }
         status.value = when (error) {
             SpeechRecognizer.ERROR_AUDIO -> "Audio recording error. Please try again."
             SpeechRecognizer.ERROR_CLIENT -> "Speech service was interrupted. Please try again."
@@ -664,6 +670,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onResults(results: Bundle?) {
+        suppressNextRecognitionError = false
         val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (words.isNullOrBlank()) {
             transcript.value = "I didn't catch that. Please try again."
