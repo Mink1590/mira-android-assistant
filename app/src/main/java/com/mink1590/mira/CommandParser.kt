@@ -66,6 +66,11 @@ object CommandParser {
         return command in setOf("clear screen text", "clear screen", "स्क्रीन टेक्स्ट साफ करो")
     }
 
+    fun isSummarizeScreenCommand(spokenText: String): Boolean {
+        val command = spokenText.trim().lowercase(Locale.ROOT)
+        return command in setOf("summarize my screen", "summarize screen", "screen summary", "मेरी स्क्रीन का सारांश बताओ")
+    }
+
     fun isReadScreenCommand(spokenText: String): Boolean {
         val command = spokenText.trim().lowercase(Locale.ROOT)
         return command in setOf(

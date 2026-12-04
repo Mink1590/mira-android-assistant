@@ -145,6 +145,13 @@ class CommandParserTest {
     }
 
     @Test
+    fun recognizesScreenSummaryCommands() {
+        assertTrue(CommandParser.isSummarizeScreenCommand("summarize my screen"))
+        assertTrue(CommandParser.isSummarizeScreenCommand("मेरी स्क्रीन का सारांश बताओ"))
+        assertFalse(CommandParser.isSummarizeScreenCommand("read my screen"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }

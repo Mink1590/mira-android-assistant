@@ -16,7 +16,7 @@ Mira AI is an Android-first personal voice assistant. The current milestone focu
 - Local reminder scheduling supports short English and Hindi requests, with confirmation, cancellation of the last pending reminder, and Android notifications. Reminders use inexact alarms and are not restored after a device reboot.
 - Unit tests for English/Hindi app commands, aliases, and utility commands.
 - Optional Android AccessibilityService for reading visible screen text after the user explicitly enables it in Android Settings.
-- Voice command “read my screen” to speak captured text; “clear screen text” clears the in-memory snapshot.
+- Voice command “read my screen” to speak captured text; “summarize my screen” sends captured text only after explicit confirmation; “clear screen text” clears the in-memory snapshot.
 
 ## Screen access and privacy
 
@@ -32,7 +32,7 @@ A FastAPI backend scaffold is included in the backend folder. It uses the OpenAI
 2. Set OPENAI_API_KEY and OPENAI_MODEL. Generate MIRA_CLIENT_TOKEN with `python -c "import secrets; print(secrets.token_urlsafe(48))"` and set it on the server.
 3. Build and run with `docker build -t mira-backend backend` and `docker run --env-file backend/.env -p 8080:8080 mira-backend`, or install backend/requirements.txt and start Uvicorn.
 4. Put the deployed HTTPS base URL and the same MIRA_CLIENT_TOKEN into Mira's AI backend settings, then tap Test.
-5. The app encrypts the client token with Android Keystore. Only ordinary spoken text and up to 12 recent chat turns are sent to the backend; captured screen text is not included automatically. Conversation history stays in app memory and can be cleared.
+5. The app encrypts the client token with Android Keystore. Only ordinary spoken text and up to 12 recent chat turns are sent to the backend by default. Captured screen text is sent only when the user asks for a summary and confirms the privacy dialog. Conversation history stays in app memory and can be cleared.
 
 Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client token private. The backend currently provides conversational text replies only; it cannot execute phone actions.
 
