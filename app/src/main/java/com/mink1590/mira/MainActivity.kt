@@ -142,17 +142,20 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
 
         textToSpeech = TextToSpeech(this) { result ->
-            if (!activityDestroyed) {
-                ttsReady = result == TextToSpeech.SUCCESS
-                if (ttsReady) {
-                    val languageResult = textToSpeech?.setLanguage(Locale.forLanguageTag(speechLanguage.value))
-                    if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
-                        languageResult == TextToSpeech.LANG_NOT_SUPPORTED
-                    ) {
-                        status.value = "The selected text-to-speech language is unavailable."
-                    }
-                }
+            if (!TextToSpeechPolicy.acceptsInitialization(activityDestroyed, result)) {
+                ttsReady = false
+                if (!activityDestroyed) status.value = "Text-to-speech is unavailable on this device."
+                return@TextToSpeech
             }
+            ttsReady = true
+            val languageResult = runCatching {
+                textToSpeech?.setLanguage(Locale.forLanguageTag(speechLanguage.value))
+            }.getOrNull()
+            if (!TextToSpeechPolicy.isLanguageSupported(languageResult)) {
+                status.value = "The selected text-to-speech language is unavailable."
+                return@TextToSpeech
+            }
+            lastSpokenMessage?.takeIf { it.isNotBlank() }?.let(::speak)
         }
 
         setContent {
@@ -499,8 +502,14 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         getSharedPreferences("mira_settings", MODE_PRIVATE).edit()
             .putString("speech_language", languageTag)
             .apply()
-        val result = textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))
-        status.value = if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+        if (!ttsReady) {
+            status.value = "Language saved. Speech output is still initializing."
+            return
+        }
+        val result = runCatching {
+            textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))
+        }.getOrNull()
+        status.value = if (!TextToSpeechPolicy.isLanguageSupported(result)) {
             "Speech voice unavailable for $languageTag"
         } else {
             if (languageTag == "hi-IN") "हिन्दी चुनी गई" else "English selected"
@@ -509,8 +518,13 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     private fun speak(message: String) {
         lastSpokenMessage = message
-        if (ttsReady) {
+        if (!TextToSpeechPolicy.shouldSpeak(activityDestroyed, ttsReady, message)) return
+        val result = runCatching {
             textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "mira-response")
+        }.getOrNull()
+        if (result == null || result == TextToSpeech.ERROR) {
+            ttsReady = false
+            status.value = "Speech output failed. Try again shortly."
         }
     }
 
