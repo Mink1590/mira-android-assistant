@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mira_accessibility_description">Mira reads visible screen text only while you enable this service. Screen text stays on this device and is not uploaded.</string>
+</resources>

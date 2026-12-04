@@ -2,6 +2,8 @@ package com.mink1590.mira
 
 import android.Manifest
 import android.content.Intent
+import android.content.ComponentName
+import android.provider.Settings
 import android.content.pm.PackageManager
 import android.os.Bundle
 import android.speech.RecognitionListener
@@ -39,6 +41,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val transcript = mutableStateOf("Nothing heard yet.")
     private val status = mutableStateOf("Ready")
     private val speechLanguage = mutableStateOf("en-US")
+    private val screenAccessEnabled = mutableStateOf(false)
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
 
@@ -53,6 +56,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         super.onCreate(savedInstanceState)
         speechLanguage.value = getSharedPreferences("mira_settings", MODE_PRIVATE)
             .getString("speech_language", "en-US") ?: "en-US"
+        screenAccessEnabled.value = isAccessibilityServiceEnabled()
 
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
@@ -82,10 +86,31 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     selectedLanguage = speechLanguage.value,
                     onSelectLanguage = ::selectLanguage,
                     onStartListening = ::requestMicrophoneAndListen,
-                    onStopListening = ::stopListening
+                    onStopListening = ::stopListening,
+                    screenAccessEnabled = screenAccessEnabled.value,
+                    screenText = ScreenContextStore.visibleText.value,
+                    onOpenAccessibilitySettings = ::openAccessibilitySettings
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        screenAccessEnabled.value = isAccessibilityServiceEnabled()
+    }
+
+    private fun isAccessibilityServiceEnabled(): Boolean {
+        val enabledServices = Settings.Secure.getString(
+            contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+        val expected = ComponentName(this, MiraAccessibilityService::class.java).flattenToString()
+        return enabledServices.split(':').any { it.equals(expected, ignoreCase = true) }
+    }
+
+    private fun openAccessibilitySettings() {
+        startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
     }
 
     private fun requestMicrophoneAndListen() {
@@ -305,6 +330,29 @@ private fun MiraHome(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Screen understanding", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        if (screenAccessEnabled) "Accessibility access is enabled. Screen text is processed on this device only."
+                        else "Optional: enable Accessibility access to let Mira read visible screen text. You control this permission in Android Settings.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Button(onClick = onOpenAccessibilitySettings) {
+                        Text(if (screenAccessEnabled) "Manage screen access" else "Enable screen access")
+                    }
+                    if (screenAccessEnabled) {
+                        Text(
+                            screenText.take(900),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
 
