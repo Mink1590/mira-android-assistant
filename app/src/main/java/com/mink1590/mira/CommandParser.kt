@@ -47,13 +47,15 @@ object CommandParser {
     }
 
     fun contactNameToPick(spokenText: String): String? {
+        if (phoneNumberToDial(spokenText) != null) return null
         val cleaned = spokenText.trim()
             .replace(Regex("(?i)^mira[, ]*"), "")
             .replace(Regex("[?.!,]+$"), "")
             .trim()
-        val match = Regex("(?i)^(?:call|dial|phone|कॉल करो)\\s+([\\p{L}][\\p{L} .'-]{1,39})$")
+        val match = Regex("(?i)^(?:call|dial|phone|कॉल करो)\\s+(.+)$")
             .matchEntire(cleaned) ?: return null
-        return match.groupValues[1].trim().takeIf { it.isNotEmpty() }
+        val name = match.groupValues[1].trim()
+        return name.takeIf { it.length in 2..40 && it.any(Char::isLetter) }
     }
 
     fun normalizePhoneNumber(rawNumber: String): String? {
