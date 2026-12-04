@@ -81,7 +81,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     status = status.value,
                     selectedLanguage = speechLanguage.value,
                     onSelectLanguage = ::selectLanguage,
-                    onStartListening = ::requestMicrophoneAndListen
+                    onStartListening = ::requestMicrophoneAndListen,
+                    onStopListening = ::stopListening
                 )
             }
         }
@@ -95,6 +96,11 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         } else {
             microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
         }
+    }
+
+    private fun stopListening() {
+        speechRecognizer?.cancel()
+        status.value = "Stopped listening"
     }
 
     private fun startListening() {
@@ -257,7 +263,8 @@ private fun MiraHome(
     status: String,
     selectedLanguage: String,
     onSelectLanguage: (String) -> Unit,
-    onStartListening: () -> Unit
+    onStartListening: () -> Unit,
+    onStopListening: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -283,8 +290,13 @@ private fun MiraHome(
                         Button(onClick = { onSelectLanguage("en-US") }) { Text(if (selectedLanguage == "en-US") "✓ English" else "English") }
                         Button(onClick = { onSelectLanguage("hi-IN") }) { Text(if (selectedLanguage == "hi-IN") "✓ हिन्दी" else "हिन्दी") }
                     }
-                    Button(onClick = onStartListening) {
-                        Text("Start talking")
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(onClick = onStartListening) {
+                            Text("Start talking")
+                        }
+                        Button(onClick = onStopListening) {
+                            Text("Stop")
+                        }
                     }
                     Text("Mira heard:", style = MaterialTheme.typography.titleSmall)
                     Text(transcript, style = MaterialTheme.typography.bodyLarge)
