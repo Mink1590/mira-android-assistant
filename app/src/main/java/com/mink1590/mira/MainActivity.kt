@@ -51,6 +51,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        speechLanguage.value = getSharedPreferences("mira_settings", MODE_PRIVATE)
+            .getString("speech_language", "en-US") ?: "en-US"
 
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
@@ -119,6 +121,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     private fun selectLanguage(languageTag: String) {
         speechLanguage.value = languageTag
+        getSharedPreferences("mira_settings", MODE_PRIVATE).edit()
+            .putString("speech_language", languageTag)
+            .apply()
         val result = textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))
         status.value = if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
             "Speech voice unavailable for $languageTag"
