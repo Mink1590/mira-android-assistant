@@ -20,7 +20,7 @@ class MiraAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null) return
+        if (event == null || event.packageName?.toString() == packageName) return
         val root = rootInActiveWindow ?: return
         val lines = mutableListOf<String>()
         collectVisibleText(root, lines, 0)
