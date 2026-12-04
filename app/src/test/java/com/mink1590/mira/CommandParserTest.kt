@@ -105,6 +105,14 @@ class CommandParserTest {
             ReminderRequest(5, "पानी पीना"),
             CommandParser.parseReminderCommand("मुझे 5 मिनट बाद पानी पीना याद दिलाना")
         )
+        assertEquals(
+            ReminderRequest(120, "take a break"),
+            CommandParser.parseReminderCommand("Remind me in 2 hours to take a break")
+        )
+        assertEquals(
+            ReminderRequest(60, "आराम करना"),
+            CommandParser.parseReminderCommand("मुझे 1 घंटे बाद आराम करना याद दिलाना")
+        )
         assertNull(CommandParser.parseReminderCommand("remind me in 0 minutes to stretch"))
         assertNull(CommandParser.parseReminderCommand("remind me tomorrow"))
     }

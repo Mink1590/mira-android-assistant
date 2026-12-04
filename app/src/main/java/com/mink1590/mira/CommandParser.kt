@@ -11,11 +11,17 @@ data class ReminderRequest(val delayMinutes: Int, val message: String)
 object CommandParser {
     fun parseReminderCommand(spokenText: String): ReminderRequest? {
         val text = spokenText.trim()
-        val english = Regex("(?i)^remind me in (\\d{1,4}) minutes? to (.+)$").matchEntire(text)
-        val hindi = Regex("^मुझे\\s+(\\d{1,4})\\s+मिनट\\s+बाद\\s+(.+?)\\s+याद दिलाना$").matchEntire(text)
+        val english = Regex("(?i)^remind me in (\\d{1,4}) (minutes?|mins?|hours?|hrs?) to (.+)$").matchEntire(text)
+        val hindi = Regex("^मुझे\\s+(\\d{1,4})\\s+(मिनट|मिनटों|घंटा|घंटे|घंटों)\\s+बाद\\s+(.+?)\\s+याद दिलाना$").matchEntire(text)
         val match = english ?: hindi ?: return null
-        val minutes = match.groupValues[1].toIntOrNull() ?: return null
-        val message = match.groupValues[2].trim()
+        val count = match.groupValues[1].toIntOrNull() ?: return null
+        val unit = match.groupValues[2].lowercase(Locale.ROOT)
+        val minutes = if (unit.startsWith("hour") || unit.startsWith("hr") || unit.startsWith("घंट")) {
+            count * 60
+        } else {
+            count
+        }
+        val message = match.groupValues[3].trim()
         if (minutes !in 1..10080 || message.length !in 2..120) return null
         return ReminderRequest(minutes, message)
     }
