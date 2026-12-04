@@ -20,6 +20,10 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val message = intent.getStringExtra(EXTRA_MESSAGE) ?: "You asked Mira to remind you."
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 1001)
+        val preferences = context.getSharedPreferences("mira_reminders", Context.MODE_PRIVATE)
+        if (preferences.getInt("last_reminder_id", -1) == notificationId) {
+            preferences.edit().remove("last_reminder_id").apply()
+        }
         val manager = context.getSystemService(NotificationManager::class.java)
 
         if (Build.VERSION.SDK_INT >= 26) {
