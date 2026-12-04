@@ -1,1 +1,38 @@
-# mira-android assistant.pdf output.txt
+# Mira AI — Android Personal Assistant
+
+Mira AI is an Android-first personal voice agent designed to understand spoken requests and help the user operate their phone with clear, permission-based controls.
+
+## Product direction
+
+The initial milestone is a reliable voice-first shell, followed by carefully permissioned phone actions:
+
+1. Speak a command and receive a spoken response.
+2. Open an app and, with explicit user enablement, navigate supported screens.
+3. Read visible screen content using approved screen-capture/accessibility capabilities.
+4. Support calling workflows through Android's supported dialer and telecom APIs.
+
+## Current status
+
+This repository is at the **foundation/scaffold** stage. The current Android app is a UI shell; voice recognition, AI service calls, screen understanding, app automation, and call control are not implemented yet.
+
+The original `121212.pdf` repository file is intentionally preserved.
+
+## Technical direction
+
+- Kotlin + Jetpack Compose
+- Android SpeechRecognizer and TextToSpeech (planned)
+- Android AccessibilityService only for user-enabled assistive automation (planned)
+- MediaProjection / on-device OCR where appropriate and consented (planned)
+- OpenAI API through a secure backend; never commit API keys in the Android app (planned)
+
+## Build
+
+Open this repository in Android Studio with a current stable Android toolchain. The project targets Android SDK 35 and requires JDK 17. Gradle wrapper files will be added once the project build environment is established.
+
+## Safety and platform constraints
+
+Mira must request runtime permissions, clearly explain sensitive capabilities, and keep the user in control. Accessibility access is optional and must be enabled by the user in Android Settings. Call handling is constrained by Android's default-dialer and Telecom role requirements. The app must not silently place calls, send messages, or perform financial transactions.
+
+## Package
+
+`com.mink1590.mira`
