@@ -210,6 +210,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     override fun onStop() {
         activityInForeground = false
+        if (SpeechLifecyclePolicy.shouldCancelCapture(activityStopped = true, recognitionInProgress)) {
+            userRequestedStop = true
+            recognitionInProgress = false
+            runCatching { speechRecognizer?.cancel() }
+            status.value = "Voice input paused because Mira left the foreground."
+        }
         runCatching { textToSpeech?.stop() }
         super.onStop()
     }
