@@ -355,7 +355,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
         if (CommandParser.isHelpCommand(spokenText)) {
             status.value = "Showing supported voice commands"
-            speak("You can ask me to open an app, read your screen after enabling screen access, repeat my last response, stop listening, or open the dialer for a phone number or selected contact. I can also set a reminder after you confirm it. I always ask before opening contacts or the dialer.")
+            speak("You can ask me to open an app, read your screen after enabling screen access, repeat my last response, stop listening, or open the dialer for a phone number or selected contact. I can set or cancel a reminder. I always ask before opening contacts or the dialer.")
             return
         }
 
