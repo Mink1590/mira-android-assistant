@@ -36,6 +36,17 @@ A FastAPI backend scaffold is included in the backend folder. It uses the OpenAI
 
 Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client token private. The backend currently provides conversational text replies only; it cannot execute phone actions.
 
+## On-device validation checklist
+
+1. Install the latest debug APK from the Android build workflow artifact.
+2. Grant microphone access, select English or Hindi, and test app-launch commands.
+3. Enable Mira's AccessibilityService in Android Settings. Open another app, return to Mira, and try “read my screen”.
+4. Try “summarize my screen” and verify the privacy confirmation appears before any screen text is sent.
+5. Try a phone-number call command and confirm that only the dialer opens.
+6. Try a WhatsApp draft and verify that Mira opens a prefilled draft but does not tap Send.
+7. Set a one-minute reminder, grant notification access, then test “cancel reminder”.
+8. Configure the HTTPS backend URL and client token, tap Test, ask a question, and clear the conversation.
+
 ## Planned work
 
 1. User-confirmed accessibility actions for supported app workflows.
