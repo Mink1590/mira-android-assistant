@@ -57,11 +57,7 @@ class MiraAccessibilityService : AccessibilityService() {
 
             val lines = mutableListOf<String>()
             collectVisibleText(root, lines, 0)
-            ScreenContextStore.visibleText.value = lines.distinct()
-                .take(MAX_LINES)
-                .joinToString("\\n")
-                .take(MAX_CHARS)
-                .ifBlank { "No readable screen text found." }
+            ScreenContextStore.visibleText.value = ScreenTextPolicy.format(lines)
         } finally {
             // AccessibilityNodeInfo instances obtained from the active window
             // must be released after traversal.
@@ -85,7 +81,7 @@ class MiraAccessibilityService : AccessibilityService() {
             ?.takeIf { it.isNotEmpty() }?.let(output::add)
 
         for (index in 0 until node.childCount) {
-            if (output.size >= MAX_LINES) break
+            if (output.size >= ScreenTextPolicy.MAX_LINES) break
             val child = node.getChild(index) ?: continue
             try {
                 collectVisibleText(child, output, depth + 1)
@@ -109,9 +105,4 @@ class MiraAccessibilityService : AccessibilityService() {
         ScreenContextStore.visibleText.value = "Screen reading interrupted."
     }
 
-    private companion object {
-        const val MAX_DEPTH = 20
-        const val MAX_LINES = 60
-        const val MAX_CHARS = 900
-    }
 }
