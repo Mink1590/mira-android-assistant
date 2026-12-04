@@ -1,5 +1,7 @@
 package com.mink1590.mira
 
+import java.util.Locale
+
 /**
  * Parses only explicitly supported, low-risk commands.
  * Side-effectful commands must be handled by a separate confirmation flow.
