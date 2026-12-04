@@ -83,9 +83,9 @@ class MiraAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onServiceDisconnected() {
+    override fun onUnbind(intent: android.content.Intent?): Boolean {
         ScreenContextStore.clear()
-        super.onServiceDisconnected()
+        return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
