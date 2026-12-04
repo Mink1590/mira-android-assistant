@@ -28,9 +28,9 @@ The service currently reads screen content only. It does not tap controls, type,
 A FastAPI backend scaffold is included in the backend folder. It uses the OpenAI Responses API on the server, checks a separate Mira client bearer token, and never places the OpenAI API key in the Android app.
 
 1. Copy backend/.env.example to backend/.env.
-2. Set OPENAI_API_KEY, OPENAI_MODEL, and a long random MIRA_CLIENT_TOKEN on the server.
-3. Run the service with Docker or install backend/requirements.txt and start Uvicorn.
-4. Put the deployed HTTPS base URL and the same MIRA_CLIENT_TOKEN into Mira's AI backend settings.
+2. Set OPENAI_API_KEY and OPENAI_MODEL. Generate MIRA_CLIENT_TOKEN with `python -c "import secrets; print(secrets.token_urlsafe(48))"` and set it on the server.
+3. Build and run with `docker build -t mira-backend backend` and `docker run --env-file backend/.env -p 8080:8080 mira-backend`, or install backend/requirements.txt and start Uvicorn.
+4. Put the deployed HTTPS base URL and the same MIRA_CLIENT_TOKEN into Mira's AI backend settings, then tap Test.
 5. The app encrypts the client token with Android Keystore. Only ordinary spoken text is sent to the backend; captured screen text is not included automatically.
 
 Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client token private. The backend currently provides conversational text replies only; it cannot execute phone actions.
