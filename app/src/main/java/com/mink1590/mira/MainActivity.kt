@@ -121,20 +121,25 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     private fun handleCommand(spokenText: String) {
         val cleaned = spokenText.trim()
-            .replace(Regex("(?i)^mira[, ]+"), "")
-            .replace(Regex("(?i)^please "), "")
+            .replace(Regex("(?i)^mira[, ]*"), "")
+            .replace(Regex("(?i)^(please\\s+|can you\\s+|could you\\s+)+"), "")
+            .replace(Regex("[?.!,]+$"), "")
             .trim()
 
-        val openMatch = Regex("(?i)^(open|launch|start)\\s+(.+)$").matchEntire(cleaned)
-        if (openMatch == null) {
+        val englishOpen = Regex("(?i)^(open|launch|start)\\s+(.+)$").matchEntire(cleaned)
+        val hindiOpen = Regex("^(.+?)\\s+(?:खोलो|खोल दो|ओपन करो)$").matchEntire(cleaned)
+        val requestedApp = when {
+            englishOpen != null -> englishOpen.groupValues[2].trim()
+            hindiOpen != null -> hindiOpen.groupValues[1].trim()
+            else -> null
+        }
+
+        if (requestedApp.isNullOrBlank()) {
             status.value = "Command not supported yet"
-            speak("I heard you. For now, try saying, open, followed by an app name.")
+            speak("I heard you. Try saying, open, followed by an app name.")
             return
         }
 
-        val requestedApp = openMatch.groupValues[2]
-            .replace(Regex("(?i)\\s+please$"), "")
-            .trim()
         val launchIntent = findLaunchIntent(requestedApp)
 
         if (launchIntent == null) {
