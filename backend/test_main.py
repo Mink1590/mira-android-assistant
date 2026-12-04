@@ -1,6 +1,9 @@
 import unittest
+from unittest.mock import MagicMock, patch
 
-from main import ChatMessage, ChatRequest, valid_client_token
+from fastapi import HTTPException
+
+from main import ChatMessage, ChatRequest, chat, valid_client_token
 
 
 class TokenValidationTests(unittest.TestCase):
@@ -28,6 +31,40 @@ class TokenValidationTests(unittest.TestCase):
         self.assertFalse(valid_client_token(None, "expected"))
         self.assertFalse(valid_client_token("provided", None))
         self.assertFalse(valid_client_token("", "expected"))
+
+    def test_chat_rejects_missing_or_invalid_bearer_token(self):
+        request = ChatRequest(message="Hello")
+        with patch.dict("os.environ", {"MIRA_CLIENT_TOKEN": "expected-token"}):
+            for authorization in (None, "Basic expected-token", "Bearer wrong-token"):
+                with self.subTest(authorization=authorization):
+                    with self.assertRaises(HTTPException) as raised:
+                        chat(request, authorization=authorization)
+                    self.assertEqual(401, raised.exception.status_code)
+
+    def test_chat_reports_missing_server_configuration(self):
+        request = ChatRequest(message="Hello")
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaises(HTTPException) as raised:
+                chat(request, authorization="Bearer expected-token")
+        self.assertEqual(503, raised.exception.status_code)
+
+    def test_chat_uses_server_provider_and_returns_reply(self):
+        request = ChatRequest(
+            message="Hello",
+            history=[ChatMessage(role="assistant", content="Hi there.")],
+        )
+        provider = MagicMock()
+        provider.responses.create.return_value.output_text = "Hello from Mira."
+        with patch.dict("os.environ", {
+            "MIRA_CLIENT_TOKEN": "expected-token",
+            "OPENAI_API_KEY": "server-only-key",
+            "OPENAI_MODEL": "test-model",
+        }):
+            with patch("main.OpenAI", return_value=provider) as openai:
+                result = chat(request, authorization="Bearer expected-token")
+        self.assertEqual({"reply": "Hello from Mira."}, result)
+        openai.assert_called_once_with(api_key="server-only-key")
+        provider.responses.create.assert_called_once()
 
 
 if __name__ == "__main__":
