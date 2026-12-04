@@ -22,13 +22,19 @@ class MiraAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.packageName?.toString() == packageName) return
         val root = rootInActiveWindow ?: return
-        val lines = mutableListOf<String>()
-        collectVisibleText(root, lines, 0)
-        ScreenContextStore.visibleText.value = lines.distinct()
-            .take(60)
-            .joinToString("\n")
-            .take(900)
-            .ifBlank { "No readable screen text found." }
+        try {
+            val lines = mutableListOf<String>()
+            collectVisibleText(root, lines, 0)
+            ScreenContextStore.visibleText.value = lines.distinct()
+                .take(MAX_LINES)
+                .joinToString("\n")
+                .take(MAX_CHARS)
+                .ifBlank { "No readable screen text found." }
+        } finally {
+            // AccessibilityNodeInfo instances obtained from the active window
+            // must be released after traversal.
+            root.recycle()
+        }
     }
 
     private fun collectVisibleText(
@@ -36,7 +42,7 @@ class MiraAccessibilityService : AccessibilityService() {
         output: MutableList<String>,
         depth: Int
     ) {
-        if (depth > 20 || output.size >= 60) return
+        if (depth > MAX_DEPTH || output.size >= MAX_LINES) return
 
         if (node.isVisibleToUser && !node.isPassword && !node.isEditable) {
             node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(output::add)
@@ -45,9 +51,12 @@ class MiraAccessibilityService : AccessibilityService() {
         }
 
         for (index in 0 until node.childCount) {
-            if (output.size >= 60) break
-            node.getChild(index)?.let { child ->
+            if (output.size >= MAX_LINES) break
+            val child = node.getChild(index) ?: continue
+            try {
                 collectVisibleText(child, output, depth + 1)
+            } finally {
+                child.recycle()
             }
         }
     }
@@ -59,5 +68,11 @@ class MiraAccessibilityService : AccessibilityService() {
 
     override fun onInterrupt() {
         ScreenContextStore.visibleText.value = "Screen reading interrupted."
+    }
+
+    private companion object {
+        const val MAX_DEPTH = 20
+        const val MAX_LINES = 60
+        const val MAX_CHARS = 900
     }
 }
