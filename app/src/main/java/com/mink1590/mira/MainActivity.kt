@@ -502,7 +502,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
         if (CommandParser.isHelpCommand(spokenText)) {
             status.value = "Showing supported voice commands"
-            speak("You can ask me to open an app, prepare a WhatsApp draft for a number, read your screen after enabling access, ask general questions when the AI backend is configured, repeat my last response, stop listening, open the dialer for a number or selected contact, or set and cancel reminders. I always ask before opening WhatsApp, contacts, or the dialer.")
+            speak("You can ask me to open an app, prepare a WhatsApp draft for a number, read your screen after enabling access, ask general questions when the AI backend is configured, repeat my last response, stop listening, open the dialer for a number or selected contact, set and cancel reminders, and clear the AI conversation. I always ask before opening WhatsApp, contacts, or the dialer.")
             return
         }
 
