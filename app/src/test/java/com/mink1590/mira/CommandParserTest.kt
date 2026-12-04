@@ -80,6 +80,15 @@ class CommandParserTest {
     }
 
     @Test
+    fun parsesContactNamesAndNormalizesSelectedPhoneNumbers() {
+        assertEquals("Mum", CommandParser.contactNameToPick("call Mum"))
+        assertEquals("माँ", CommandParser.contactNameToPick("कॉल करो माँ"))
+        assertNull(CommandParser.contactNameToPick("call +91 9876543210"))
+        assertEquals("+919876543210", CommandParser.normalizePhoneNumber("+91 98765-43210"))
+        assertNull(CommandParser.normalizePhoneNumber("123"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }

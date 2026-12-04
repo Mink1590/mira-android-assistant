@@ -1,7 +1,9 @@
 package com.mink1590.mira
 
 import android.Manifest
+import android.app.Activity
 import android.content.Intent
+import android.provider.ContactsContract
 import android.net.Uri
 import android.content.ComponentName
 import android.provider.Settings
@@ -46,8 +48,35 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val speechLanguage = mutableStateOf("en-US")
     private val screenAccessEnabled = mutableStateOf(false)
     private val pendingPhoneNumber = mutableStateOf<String?>(null)
+    private val pendingContactName = mutableStateOf<String?>(null)
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
+
+    private val contactPicker = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val contactUri = result.data?.data
+        if (result.resultCode != Activity.RESULT_OK || contactUri == null) {
+            status.value = "Contact selection cancelled"
+        } else {
+            val number = contentResolver.query(
+                contactUri,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+                null,
+                null,
+                null
+            )?.use { cursor ->
+                if (cursor.moveToFirst()) cursor.getString(0) else null
+            }
+            val normalized = number?.let(CommandParser::normalizePhoneNumber)
+            if (normalized == null) {
+                status.value = "No valid phone number was selected"
+            } else {
+                pendingPhoneNumber.value = normalized
+                status.value = "Confirm before opening the dialer"
+            }
+        }
+    }
 
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -97,7 +126,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     onClearScreenText = ::clearScreenText,
                     pendingPhoneNumber = pendingPhoneNumber.value,
                     onConfirmDialer = ::confirmDialerLaunch,
-                    onCancelDialer = ::cancelDialerLaunch
+                    onCancelDialer = ::cancelDialerLaunch,
+                    pendingContactName = pendingContactName.value,
+                    onConfirmContactPicker = ::openContactPicker,
+                    onCancelContactPicker = ::cancelContactPicker
                 )
             }
         }
@@ -131,6 +163,27 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private fun cancelDialerLaunch() {
         pendingPhoneNumber.value = null
         status.value = "Dial request cancelled"
+    }
+
+    private fun openContactPicker() {
+        val name = pendingContactName.value ?: return
+        pendingContactName.value = null
+        val intent = Intent(
+            Intent.ACTION_PICK,
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+        ).apply {
+            putExtra("query", name)
+        }
+        try {
+            contactPicker.launch(intent)
+        } catch (exception: Exception) {
+            status.value = "Couldn't open contacts."
+        }
+    }
+
+    private fun cancelContactPicker() {
+        pendingContactName.value = null
+        status.value = "Contact selection cancelled"
     }
 
     private fun clearScreenText() {
@@ -200,6 +253,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun handleCommand(spokenText: String) {
+        val contactName = CommandParser.contactNameToPick(spokenText)
+        if (contactName != null) {
+            pendingContactName.value = contactName
+            status.value = "Confirm contact selection"
+            speak("I can open contacts so you can select $contactName. Please confirm on screen.")
+            return
+        }
+
+
         val phoneNumber = CommandParser.phoneNumberToDial(spokenText)
         if (phoneNumber != null) {
             pendingPhoneNumber.value = phoneNumber
@@ -351,7 +413,10 @@ private fun MiraHome(
     onClearScreenText: () -> Unit,
     pendingPhoneNumber: String?,
     onConfirmDialer: () -> Unit,
-    onCancelDialer: () -> Unit
+    onCancelDialer: () -> Unit,
+    pendingContactName: String?,
+    onConfirmContactPicker: () -> Unit,
+    onCancelContactPicker: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -433,6 +498,22 @@ private fun MiraHome(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+
+    if (pendingContactName != null) {
+        AlertDialog(
+            onDismissRequest = onCancelContactPicker,
+            title = { Text("Choose a contact") },
+            text = {
+                Text("Open your contacts so you can select a phone number for $pendingContactName? Mira will only use the number you select.")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmContactPicker) { Text("Open contacts") }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelContactPicker) { Text("Cancel") }
+            }
+        )
     }
 
     if (pendingPhoneNumber != null) {

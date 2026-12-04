@@ -41,6 +41,23 @@ object CommandParser {
         return command in setOf("repeat that", "say that again", "repeat", "फिर से बोलो", "दोबारा बोलो")
     }
 
+    fun contactNameToPick(spokenText: String): String? {
+        val cleaned = spokenText.trim()
+            .replace(Regex("(?i)^mira[, ]*"), "")
+            .replace(Regex("[?.!,]+$"), "")
+            .trim()
+        val match = Regex("(?i)^(?:call|dial|phone|कॉल करो)\\s+([\\p{L}][\\p{L} .'-]{1,39})$")
+            .matchEntire(cleaned) ?: return null
+        return match.groupValues[1].trim().takeIf { it.isNotEmpty() }
+    }
+
+    fun normalizePhoneNumber(rawNumber: String): String? {
+        val trimmed = rawNumber.trim()
+        val digits = trimmed.filter(Char::isDigit)
+        if (digits.length !in 7..15) return null
+        return (if (trimmed.startsWith("+")) "+" else "") + digits
+    }
+
     fun phoneNumberToDial(spokenText: String): String? {
         val cleaned = spokenText.trim()
             .replace(Regex("(?i)^mira[, ]*"), "")
