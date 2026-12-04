@@ -32,18 +32,32 @@ class MiraAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (ScreenContextLifecyclePolicy.shouldClear(
+                eventAvailable = event != null,
+                rootAvailable = false,
+                ownWindow = event?.packageName?.toString() == packageName,
+                interrupted = false
+            ) && event == null
+        ) {
+            ScreenContextStore.clear()
+            return
+        }
         if (event == null) return
 
         // Never retain another app's text while Mira itself is in the foreground.
         if (!ScreenWindowPolicy.shouldCapture(event.packageName?.toString(), null, packageName)) {
-            ScreenContextStore.clear()
+            if (ScreenContextLifecyclePolicy.shouldClear(true, false, true, false)) {
+                ScreenContextStore.clear()
+            }
             return
         }
 
         val root = rootInActiveWindow
         if (root == null) {
             // Avoid exposing stale content from the previously active window.
-            ScreenContextStore.clear()
+            if (ScreenContextLifecyclePolicy.shouldClear(true, false, false, false)) {
+                ScreenContextStore.clear()
+            }
             return
         }
 
@@ -56,7 +70,9 @@ class MiraAccessibilityService : AccessibilityService() {
                     packageName
                 )
             ) {
-                ScreenContextStore.clear()
+                if (ScreenContextLifecyclePolicy.shouldClear(true, true, true, false)) {
+                    ScreenContextStore.clear()
+                }
                 return
             }
 
@@ -102,17 +118,23 @@ class MiraAccessibilityService : AccessibilityService() {
     }
 
     override fun onUnbind(intent: android.content.Intent?): Boolean {
-        ScreenContextStore.clear()
+        if (ScreenContextLifecyclePolicy.shouldClear(true, true, false, false, serviceActive = false)) {
+            ScreenContextStore.clear()
+        }
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
-        ScreenContextStore.clear()
+        if (ScreenContextLifecyclePolicy.shouldClear(true, true, false, false, serviceActive = false)) {
+            ScreenContextStore.clear()
+        }
         super.onDestroy()
     }
 
     override fun onInterrupt() {
-        ScreenContextStore.visibleText.value = "Screen reading interrupted."
+        if (ScreenContextLifecyclePolicy.shouldClear(true, true, false, interrupted = true)) {
+            ScreenContextStore.clear()
+        }
     }
 
 }
