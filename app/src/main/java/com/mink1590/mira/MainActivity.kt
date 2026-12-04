@@ -681,7 +681,11 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onResults(results: Bundle?) {
-        userRequestedStop = false
+        if (userRequestedStop) {
+            userRequestedStop = false
+            status.value = "Stopped listening"
+            return
+        }
         val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (words.isNullOrBlank()) {
             transcript.value = "I didn't catch that. Please try again."
@@ -693,6 +697,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onPartialResults(partialResults: Bundle?) {
+        if (userRequestedStop) return
         val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (!partial.isNullOrBlank()) transcript.value = partial
     }
