@@ -54,6 +54,13 @@ object SecureTokenStore {
             .edit()
             .remove(TOKEN_KEY)
             .apply()
+
+        // Remove the encryption key as well so a later setup starts with a
+        // fresh key and corrupted/invalidated ciphertext cannot linger.
+        runCatching {
+            KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                .deleteEntry(KEY_ALIAS)
+        }
     }
 
     private fun getOrCreateKey(): SecretKey {

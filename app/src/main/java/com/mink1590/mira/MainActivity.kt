@@ -222,13 +222,19 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             backendStatus.value = "Enter a valid HTTPS backend URL"
             return
         }
+        if (backendTokenInput.value.isNotBlank()) {
+            val tokenSaved = runCatching {
+                SecureTokenStore.save(this, backendTokenInput.value.trim())
+            }.isSuccess
+            if (!tokenSaved) {
+                backendStatus.value = "Couldn't securely save the backend token on this device"
+                return
+            }
+            backendTokenInput.value = ""
+        }
         getSharedPreferences("mira_settings", MODE_PRIVATE).edit()
             .putString("backend_url", candidate)
             .apply()
-        if (backendTokenInput.value.isNotBlank()) {
-            SecureTokenStore.save(this, backendTokenInput.value.trim())
-            backendTokenInput.value = ""
-        }
         backendConfigured.value = SecureTokenStore.read(this) != null
         backendStatus.value = if (backendConfigured.value) {
             "Backend settings saved; token encrypted on this device"
