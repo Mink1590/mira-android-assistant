@@ -11,6 +11,18 @@ object ScreenContextStore {
     fun clear() {
         visibleText.value = "Screen text cleared."
     }
+
+    fun readableSnapshot(): String? {
+        val snapshot = visibleText.value.trim()
+        if (snapshot.isBlank()) return null
+        if (snapshot == "Screen text cleared." ||
+            snapshot == "Screen reading interrupted." ||
+            snapshot.startsWith("No screen text") ||
+            snapshot.startsWith("No readable screen text") ||
+            snapshot.startsWith("Screen access enabled")
+        ) return null
+        return snapshot
+    }
 }
 
 class MiraAccessibilityService : AccessibilityService() {

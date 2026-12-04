@@ -498,8 +498,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                 status.value = "AI backend is not configured"
                 speak("Configure the secure AI backend before requesting a screen summary.")
             } else {
-                val snapshot = ScreenContextStore.visibleText.value
-                if (snapshot.isBlank() || snapshot.startsWith("No screen text") || snapshot.startsWith("No readable screen text") || snapshot.startsWith("Screen access enabled") || snapshot == "Screen text cleared." || snapshot == "Screen reading interrupted.") {
+                val snapshot = ScreenContextStore.readableSnapshot()
+                if (snapshot == null) {
                     status.value = "No captured screen text"
                     speak("I don't have any screen text to summarize yet.")
                 } else {
@@ -578,9 +578,14 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                 status.value = "Screen access is disabled"
                 speak("Please enable screen access in Mira settings first.")
             } else {
-                val content = ScreenContextStore.visibleText.value
-                status.value = "Reading visible screen text"
-                speak(content.take(600).ifBlank { "I couldn't find readable text on this screen." })
+                val content = ScreenContextStore.readableSnapshot()
+                if (content == null) {
+                    status.value = "No readable screen text"
+                    speak("I don't have readable screen text right now.")
+                } else {
+                    status.value = "Reading visible screen text"
+                    speak(content.take(600))
+                }
             }
             return
         }
