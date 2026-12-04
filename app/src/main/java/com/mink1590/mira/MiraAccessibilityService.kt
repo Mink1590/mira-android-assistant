@@ -35,7 +35,7 @@ class MiraAccessibilityService : AccessibilityService() {
         if (event == null) return
 
         // Never retain another app's text while Mira itself is in the foreground.
-        if (event.packageName?.toString() == packageName) {
+        if (!ScreenWindowPolicy.shouldCapture(event.packageName?.toString(), null, packageName)) {
             ScreenContextStore.clear()
             return
         }
@@ -50,7 +50,12 @@ class MiraAccessibilityService : AccessibilityService() {
         try {
             // A window transition can briefly expose a root belonging to Mira
             // even when the event originated from another package.
-            if (root.packageName?.toString() == packageName) {
+            if (!ScreenWindowPolicy.shouldCapture(
+                    event.packageName?.toString(),
+                    root.packageName?.toString(),
+                    packageName
+                )
+            ) {
                 ScreenContextStore.clear()
                 return
             }
