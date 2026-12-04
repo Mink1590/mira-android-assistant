@@ -89,6 +89,13 @@ class CommandParserTest {
     }
 
     @Test
+    fun recognizesHelpCommands() {
+        assertTrue(CommandParser.isHelpCommand("help"))
+        assertTrue(CommandParser.isHelpCommand("मदद"))
+        assertFalse(CommandParser.isHelpCommand("open Groww"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }

@@ -253,6 +253,13 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun handleCommand(spokenText: String) {
+        if (CommandParser.isHelpCommand(spokenText)) {
+            status.value = "Showing supported voice commands"
+            speak("You can ask me to open an app, read your screen after enabling screen access, repeat my last response, stop listening, or open the dialer for a phone number or selected contact. I always ask before opening contacts or the dialer.")
+            return
+        }
+
+
         val contactName = CommandParser.contactNameToPick(spokenText)
         if (contactName != null) {
             pendingContactName.value = contactName

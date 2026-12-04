@@ -8,7 +8,7 @@ Mira AI is an Android-first personal voice assistant. The current milestone focu
 - English and Hindi speech input selection, with the selected language saved between launches.
 - Live transcript display and Android TextToSpeech responses.
 - Voice commands to open installed apps, including common aliases such as YT, WA, Mail, and Google Chrome.
-- Stop-listening and repeat-last-response voice commands, plus an on-screen Stop control.
+- Stop-listening, repeat-last-response, and spoken Help commands, plus an on-screen Stop control.
 - Confirmed phone-number dialing: Mira opens the Android dialer only after an in-app confirmation and never places the call.
 - Contact-based dialing uses Android's contact picker; the user selects a phone number, then confirms opening the dialer. No broad contacts permission is requested.
 - Unit tests for English/Hindi app commands, aliases, and utility commands.
