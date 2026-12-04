@@ -75,6 +75,18 @@ class MiraSmokeTest {
     }
 
     @Test
+    fun latestReminderUsesIdAsDeterministicTieBreaker() {
+        val context = composeRule.activity
+        val createdAt = 123456L
+        ReminderStore.clear(context)
+        ReminderStore.save(context, ReminderRecord(41011, "older id", 900_000L, createdAt))
+        ReminderStore.save(context, ReminderRecord(41012, "newer id", 900_000L, createdAt))
+
+        assertEquals(41012, ReminderStore.latest(context)?.id)
+        ReminderStore.clear(context)
+    }
+
+    @Test
     fun reminderSchedulingRestoreAndCancellationManagePendingIntent() {
         val context = composeRule.activity
         val id = 41003

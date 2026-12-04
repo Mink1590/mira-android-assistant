@@ -37,6 +37,9 @@ object ReminderStore {
         }.getOrDefault(emptyList())
     }
 
+    fun latest(context: Context): ReminderRecord? =
+        pending(context).maxWithOrNull(compareBy<ReminderRecord> { it.createdAtMillis }.thenBy { it.id })
+
     fun save(context: Context, record: ReminderRecord) {
         val records = pending(context).filterNot { it.id == record.id } + record
         persist(context, records)
