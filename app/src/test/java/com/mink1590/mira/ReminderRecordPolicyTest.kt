@@ -18,6 +18,13 @@ class ReminderRecordPolicyTest {
     }
 
     @Test
+    fun keepsLatestRecordWhenStoredIdsAreDuplicated() {
+        val older = ReminderRecord(7, "old reminder", 100L, 100L)
+        val newer = ReminderRecord(7, "updated reminder", 200L, 200L)
+        assertEquals(listOf(newer), ReminderRecordPolicy.retainRecent(listOf(older, newer)))
+    }
+
+    @Test
     fun retainsOnlyMostRecentFiftyValidRecords() {
         val records = (1..60).map { ReminderRecord(it, "reminder $it", it.toLong(), it.toLong()) } +
             listOf(ReminderRecord(-1, "invalid", 1L, 1L))
