@@ -527,7 +527,7 @@ private fun MiraHome(
                     Text("Mira heard:", style = MaterialTheme.typography.titleSmall)
                     Text(transcript, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Try: “Mira, open Groww” or “Open WhatsApp”.",
+                        "Try: “Open Groww”, “Read my screen”, “Remind me in 10 minutes to drink water”, or “Call 9876543210”.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -563,9 +563,10 @@ private fun MiraHome(
             Text("Capabilities", style = MaterialTheme.typography.titleLarge)
             CapabilityRow("Voice", "Speech recognition and spoken responses", "Starter")
             CapabilityRow("Apps", "Open installed apps by voice command", "Starter")
-            CapabilityRow("Screen", "Understand visible content with consent", "Planned")
+            CapabilityRow("Screen", "Read visible text with opt-in access", "Opt-in")
             CapabilityRow("Calls", "Contact and number dialing with confirmation", "Starter")
             CapabilityRow("Reminders", "Local notifications with confirmation", "Starter")
+            CapabilityRow("AI", "Contextual answers through a secure backend", "Planned")
             Text(
                 "Mira asks before sensitive actions and keeps you in control.",
                 style = MaterialTheme.typography.bodySmall,
