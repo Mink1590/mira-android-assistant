@@ -13,7 +13,7 @@ object CommandParser {
             .trim()
 
         val english = Regex("(?i)^(open|launch|start)\\s+(.+)$").matchEntire(cleaned)
-        val hindi = Regex("^(.+?)\\s+(?:खोलो|खोल दो|ओपन करो)$").matchEntire(cleaned)
+        val hindi = Regex("(?i)^(.+?)\\s+(?:खोलो|खोल दो|ओपन करो|kholo|khol do|open karo)$").matchEntire(cleaned)
 
         return (english?.groupValues?.get(2) ?: hindi?.groupValues?.get(1))
             ?.trim()
