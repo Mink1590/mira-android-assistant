@@ -9,6 +9,7 @@ Mira AI is an Android-first personal voice assistant. The current milestone focu
 - Live transcript display and Android TextToSpeech responses.
 - Voice commands to open installed apps, including common aliases such as YT, WA, Mail, and Google Chrome.
 - Stop-listening and repeat-last-response voice commands, plus an on-screen Stop control.
+- Confirmed phone-number dialing: Mira opens the Android dialer only after an in-app confirmation and never places the call.
 - Unit tests for English/Hindi app commands, aliases, and utility commands.
 - Optional Android AccessibilityService for reading visible screen text after the user explicitly enables it in Android Settings.
 - Voice command “read my screen” to speak captured text; “clear screen text” clears the in-memory snapshot.

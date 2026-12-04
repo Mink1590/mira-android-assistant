@@ -72,6 +72,14 @@ class CommandParserTest {
     }
 
     @Test
+    fun parsesPhoneNumberForConfirmedDialerFlow() {
+        assertEquals("+919876543210", CommandParser.phoneNumberToDial("Mira, call +91 98765-43210"))
+        assertEquals("9876543210", CommandParser.phoneNumberToDial("dial 98765 43210"))
+        assertNull(CommandParser.phoneNumberToDial("call mom"))
+        assertNull(CommandParser.phoneNumberToDial("call 123"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }

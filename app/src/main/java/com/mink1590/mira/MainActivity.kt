@@ -2,6 +2,7 @@ package com.mink1590.mira
 
 import android.Manifest
 import android.content.Intent
+import android.net.Uri
 import android.content.ComponentName
 import android.provider.Settings
 import android.content.pm.PackageManager
@@ -21,11 +22,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +45,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val status = mutableStateOf("Ready")
     private val speechLanguage = mutableStateOf("en-US")
     private val screenAccessEnabled = mutableStateOf(false)
+    private val pendingPhoneNumber = mutableStateOf<String?>(null)
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
 
@@ -90,7 +94,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     screenAccessEnabled = screenAccessEnabled.value,
                     screenText = ScreenContextStore.visibleText.value,
                     onOpenAccessibilitySettings = ::openAccessibilitySettings,
-                    onClearScreenText = ::clearScreenText
+                    onClearScreenText = ::clearScreenText,
+                    pendingPhoneNumber = pendingPhoneNumber.value,
+                    onConfirmDialer = ::confirmDialerLaunch,
+                    onCancelDialer = ::cancelDialerLaunch
                 )
             }
         }
@@ -108,6 +115,22 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         ) ?: return false
         val expected = ComponentName(this, MiraAccessibilityService::class.java).flattenToString()
         return enabledServices.split(':').any { it.equals(expected, ignoreCase = true) }
+    }
+
+    private fun confirmDialerLaunch() {
+        val number = pendingPhoneNumber.value ?: return
+        pendingPhoneNumber.value = null
+        try {
+            startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
+            status.value = "Dialer opened. Confirm the call there."
+        } catch (exception: Exception) {
+            status.value = "Couldn't open the phone dialer."
+        }
+    }
+
+    private fun cancelDialerLaunch() {
+        pendingPhoneNumber.value = null
+        status.value = "Dial request cancelled"
     }
 
     private fun clearScreenText() {
@@ -177,6 +200,14 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun handleCommand(spokenText: String) {
+        val phoneNumber = CommandParser.phoneNumberToDial(spokenText)
+        if (phoneNumber != null) {
+            pendingPhoneNumber.value = phoneNumber
+            status.value = "Confirm before opening the dialer"
+            speak("I can open the dialer for $phoneNumber. Please confirm on screen.")
+            return
+        }
+
         if (CommandParser.isClearScreenCommand(spokenText)) {
             clearScreenText()
             speak("Screen text cleared.")
@@ -317,7 +348,10 @@ private fun MiraHome(
     screenAccessEnabled: Boolean,
     screenText: String,
     onOpenAccessibilitySettings: () -> Unit,
-    onClearScreenText: () -> Unit
+    onClearScreenText: () -> Unit,
+    pendingPhoneNumber: String?,
+    onConfirmDialer: () -> Unit,
+    onCancelDialer: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -399,6 +433,22 @@ private fun MiraHome(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+
+    if (pendingPhoneNumber != null) {
+        AlertDialog(
+            onDismissRequest = onCancelDialer,
+            title = { Text("Confirm dialer") },
+            text = {
+                Text("Open the phone dialer with $pendingPhoneNumber? Mira will not place the call. You must confirm it in the dialer.")
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmDialer) { Text("Open dialer") }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelDialer) { Text("Cancel") }
+            }
+        )
     }
 }
 

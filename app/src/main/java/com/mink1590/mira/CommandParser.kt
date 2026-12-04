@@ -41,6 +41,19 @@ object CommandParser {
         return command in setOf("repeat that", "say that again", "repeat", "फिर से बोलो", "दोबारा बोलो")
     }
 
+    fun phoneNumberToDial(spokenText: String): String? {
+        val cleaned = spokenText.trim()
+            .replace(Regex("(?i)^mira[, ]*"), "")
+            .replace(Regex("[?.!,]+$"), "")
+            .trim()
+        val match = Regex("(?i)^(?:call|dial|phone|कॉल करो|नंबर मिलाओ)\\s+([+\\d][\\d\\s().-]{5,})$")
+            .matchEntire(cleaned) ?: return null
+        val rawNumber = match.groupValues[1].trim()
+        val digits = rawNumber.filter(Char::isDigit)
+        if (digits.length !in 7..15) return null
+        return (if (rawNumber.startsWith("+")) "+" else "") + digits
+    }
+
     fun appLabelMatches(requestedName: String, installedLabel: String): Boolean {
         return canonicalAppName(requestedName) == canonicalAppName(installedLabel)
     }
