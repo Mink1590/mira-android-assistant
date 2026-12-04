@@ -6,15 +6,16 @@ Mira AI is an Android-first personal voice agent designed to understand spoken r
 
 The initial milestone is a reliable voice-first shell, followed by carefully permissioned phone actions:
 
-1. **Foundation implemented:** request microphone permission, capture speech, show recognized text, and read it back aloud.
-2. Interpret commands with an AI service and respond contextually.
-3. Open an app and, with explicit user enablement, navigate supported screens.
-4. Read visible screen content using approved screen-capture/accessibility capabilities.
-5. Support calling workflows through Android's supported dialer and telecom APIs.
+1. **Foundation implemented:** request microphone permission, capture speech, show recognized text, and respond aloud.
+2. **Basic app-launch command implemented:** recognize “open”, “launch”, or “start” followed by an installed app name.
+3. Interpret broader commands with an AI service and respond contextually.
+4. Navigate supported app screens with explicit user enablement.
+5. Read visible screen content using approved screen-capture/accessibility capabilities.
+6. Support calling workflows through Android's supported dialer and telecom APIs.
 
 ## Current status
 
-This repository is at the **foundation/scaffold** stage. The current Android app includes a starter UI, microphone permission flow, Android speech recognition, live transcription, and text-to-speech readback. AI command understanding, screen understanding, app automation, and call control are not implemented yet.
+This repository is at the **foundation/scaffold** stage. The current Android app includes a starter UI, microphone permission flow, Android speech recognition, live transcription, text-to-speech responses, and basic voice commands to open installed launcher apps (for example, “open WhatsApp”). General AI command understanding, screen understanding, deeper app automation, and call control are not implemented yet.
 
 The original `121212.pdf` repository file is intentionally preserved.
 
