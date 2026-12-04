@@ -248,10 +248,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         val target = CommandParser.canonicalAppName(requestedName)
 
         val match = apps.firstOrNull {
-            CommandParser.canonicalAppName(it.loadLabel(packageManager).toString()) == target
-        } ?: apps.firstOrNull {
-            val label = CommandParser.canonicalAppName(it.loadLabel(packageManager).toString())
-            label.contains(target) || target.contains(label)
+            CommandParser.appLabelMatches(
+                target,
+                it.loadLabel(packageManager).toString()
+            )
         } ?: return null
 
         val packageName = match.activityInfo.packageName

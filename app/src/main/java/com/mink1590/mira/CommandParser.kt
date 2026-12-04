@@ -41,6 +41,10 @@ object CommandParser {
         return command in setOf("repeat that", "say that again", "repeat", "फिर से बोलो", "दोबारा बोलो")
     }
 
+    fun appLabelMatches(requestedName: String, installedLabel: String): Boolean {
+        return canonicalAppName(requestedName) == canonicalAppName(installedLabel)
+    }
+
     fun appToOpen(spokenText: String): String? {
         val cleaned = spokenText.trim()
             .replace(Regex("(?i)^mira[, ]*"), "")

@@ -1,7 +1,9 @@
 package com.mink1590.mira
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CommandParserTest {
@@ -60,6 +62,13 @@ class CommandParserTest {
         assertEquals(true, CommandParser.isClearScreenCommand("clear screen text"))
         assertEquals(true, CommandParser.isClearScreenCommand("स्क्रीन टेक्स्ट साफ करो"))
         assertEquals(false, CommandParser.isClearScreenCommand("read my screen"))
+    }
+
+    @Test
+    fun matchesAppAliasesWithoutRiskyPartialMatches() {
+        assertTrue(CommandParser.appLabelMatches("YT", "YouTube"))
+        assertTrue(CommandParser.appLabelMatches("Google Chrome", "Chrome"))
+        assertFalse(CommandParser.appLabelMatches("WhatsApp", "WhatsApp Business"))
     }
 
     @Test
