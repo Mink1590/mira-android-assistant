@@ -13,7 +13,7 @@ Mira AI is an Android-first personal voice assistant. The current milestone focu
 - Confirmed phone-number dialing: Mira opens the Android dialer only after an in-app confirmation and never places the call.
 - Contact-based dialing uses Android's contact picker; the user selects a phone number, then confirms opening the dialer. No broad contacts permission is requested.
 - WhatsApp drafts can be prepared for a phone number after in-app confirmation; Mira opens WhatsApp with the text prefilled, and the user must review and tap Send. Messages are never sent automatically.
-- Local reminder scheduling supports short English and Hindi requests, with confirmation, cancellation of the last pending reminder, and Android notifications. Reminders use inexact alarms and are not restored after a device reboot.
+- Local reminder scheduling supports short English and Hindi requests, with confirmation, cancellation of the most recently scheduled pending reminder, and Android notifications. Multiple reminders are stored independently and restored after device reboot or app replacement. Reminders use inexact alarms.
 - Unit tests for English/Hindi app commands, aliases, and utility commands.
 - Android emulator instrumentation tests verify the home screen, scrollable sections, language selection, and Stop control through Compose UI interactions.
 - Optional Android AccessibilityService for reading visible screen text after the user explicitly enables it in Android Settings.
@@ -45,7 +45,7 @@ Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client 
 4. Try “summarize my screen” and verify the privacy confirmation appears before any screen text is sent.
 5. Try a phone-number call command and confirm that only the dialer opens.
 6. Try a WhatsApp draft and verify that Mira opens a prefilled draft but does not tap Send.
-7. Set a one-minute reminder, grant notification access, then test “cancel reminder”.
+7. Set multiple one-minute reminders, test that “cancel reminder” cancels only the most recently scheduled one, and verify remaining reminders are restored after reboot.
 8. Configure the HTTPS backend URL and client token, tap Test, ask a question, and clear the conversation.
 
 ## Planned work

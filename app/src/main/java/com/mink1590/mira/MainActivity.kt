@@ -358,52 +358,26 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun scheduleReminder(reminder: ReminderRequest) {
-        val requestCode = System.currentTimeMillis().toInt()
-        val intent = Intent(this, ReminderReceiver::class.java).apply {
-            putExtra(ReminderReceiver.EXTRA_MESSAGE, reminder.message)
-            putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, requestCode)
-        }
-        val pendingIntent = android.app.PendingIntent.getBroadcast(
-            this,
-            requestCode,
-            intent,
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        val record = ReminderRecord(
+            id = ReminderScheduler.newReminderId(),
+            message = reminder.message,
+            triggerAtMillis = System.currentTimeMillis() + reminder.delayMinutes * 60_000L
         )
-        val alarmManager = getSystemService(ALARM_SERVICE) as AlarmManager
-        val triggerAt = System.currentTimeMillis() + reminder.delayMinutes * 60_000L
-        alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
-        getSharedPreferences("mira_reminders", MODE_PRIVATE).edit()
-            .putInt("last_reminder_id", requestCode)
-            .apply()
+        ReminderScheduler.saveAndSchedule(this, record)
         status.value = "Reminder set for ${reminder.delayMinutes} minutes"
         speak("Reminder set. I'll remind you in ${reminder.delayMinutes} minutes to ${reminder.message}.")
     }
 
     private fun cancelLastReminder() {
-        val preferences = getSharedPreferences("mira_reminders", MODE_PRIVATE)
-        val requestCode = preferences.getInt("last_reminder_id", -1)
-        if (requestCode == -1) {
+        val latest = ReminderStore.pending(this).maxByOrNull { it.createdAtMillis }
+        if (latest == null) {
             status.value = "No scheduled reminder to cancel"
             speak("There is no pending reminder to cancel.")
             return
         }
-        val intent = Intent(this, ReminderReceiver::class.java)
-        val pendingIntent = android.app.PendingIntent.getBroadcast(
-            this,
-            requestCode,
-            intent,
-            android.app.PendingIntent.FLAG_NO_CREATE or android.app.PendingIntent.FLAG_IMMUTABLE
-        )
-        if (pendingIntent != null) {
-            (getSystemService(ALARM_SERVICE) as AlarmManager).cancel(pendingIntent)
-            pendingIntent.cancel()
-            status.value = "Last reminder cancelled"
-            speak("Your last reminder has been cancelled.")
-        } else {
-            status.value = "No pending reminder found"
-            speak("I couldn't find a pending reminder.")
-        }
-        preferences.edit().remove("last_reminder_id").apply()
+        ReminderScheduler.cancel(this, latest)
+        status.value = "Last reminder cancelled"
+        speak("Your last reminder has been cancelled.")
     }
 
     private fun cancelReminder() {

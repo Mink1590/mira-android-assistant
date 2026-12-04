@@ -59,6 +59,22 @@ class MiraSmokeTest {
     }
 
     @Test
+    fun reminderStoreTracksMultipleRemindersIndependently() {
+        val context = composeRule.activity
+        val first = ReminderRecord(41001, "first", System.currentTimeMillis() + 60_000L, 1L)
+        val second = ReminderRecord(41002, "second", System.currentTimeMillis() + 120_000L, 2L)
+        ReminderStore.clear(context)
+        ReminderStore.save(context, first)
+        ReminderStore.save(context, second)
+
+        assertEquals(setOf(41001, 41002), ReminderStore.pending(context).map { it.id }.toSet())
+        ReminderStore.remove(context, 41001)
+        assertEquals(listOf(41002), ReminderStore.pending(context).map { it.id })
+
+        ReminderStore.clear(context)
+    }
+
+    @Test
     fun backendTokenIsEncryptedAndCanBeCleared() {
         val context = composeRule.activity
         val secret = "mira-instrumentation-test-token"
