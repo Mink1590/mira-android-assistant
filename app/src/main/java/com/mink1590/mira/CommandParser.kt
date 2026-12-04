@@ -7,6 +7,14 @@ import java.util.Locale
  * Side-effectful commands must be handled by a separate confirmation flow.
  */
 object CommandParser {
+    fun isReadScreenCommand(spokenText: String): Boolean {
+        val command = spokenText.trim().lowercase(Locale.ROOT)
+        return command in setOf(
+            "read my screen", "read screen", "what's on my screen",
+            "what is on my screen", "स्क्रीन पढ़ो", "स्क्रीन पर क्या है"
+        )
+    }
+
     fun canonicalAppName(requestedName: String): String {
         return when (requestedName.trim().lowercase(Locale.ROOT)) {
             "yt", "youtube" -> "youtube"

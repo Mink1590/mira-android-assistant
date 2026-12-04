@@ -171,6 +171,18 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun handleCommand(spokenText: String) {
+        if (CommandParser.isReadScreenCommand(spokenText)) {
+            if (!screenAccessEnabled.value) {
+                status.value = "Screen access is disabled"
+                speak("Please enable screen access in Mira settings first.")
+            } else {
+                val content = ScreenContextStore.visibleText.value
+                status.value = "Reading visible screen text"
+                speak(content.take(600).ifBlank { "I couldn't find readable text on this screen." })
+            }
+            return
+        }
+
         if (CommandParser.isStopListening(spokenText)) {
             speechRecognizer?.cancel()
             status.value = "Stopped listening"

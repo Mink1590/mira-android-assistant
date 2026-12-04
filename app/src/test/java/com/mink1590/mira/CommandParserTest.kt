@@ -49,6 +49,13 @@ class CommandParserTest {
     }
 
     @Test
+    fun recognizesReadScreenCommands() {
+        assertEquals(true, CommandParser.isReadScreenCommand("Read my screen"))
+        assertEquals(true, CommandParser.isReadScreenCommand("स्क्रीन पर क्या है"))
+        assertEquals(false, CommandParser.isReadScreenCommand("open Groww"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }
