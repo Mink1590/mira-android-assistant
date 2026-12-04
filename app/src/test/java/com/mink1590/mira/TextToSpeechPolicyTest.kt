@@ -24,9 +24,10 @@ class TextToSpeechPolicyTest {
 
     @Test
     fun speaksOnlyWithLiveReadyEngineAndNonBlankMessage() {
-        assertTrue(TextToSpeechPolicy.shouldSpeak(false, true, "Hello"))
-        assertFalse(TextToSpeechPolicy.shouldSpeak(true, true, "Hello"))
-        assertFalse(TextToSpeechPolicy.shouldSpeak(false, false, "Hello"))
-        assertFalse(TextToSpeechPolicy.shouldSpeak(false, true, "  "))
+        assertTrue(TextToSpeechPolicy.shouldSpeak(false, true, true, "Hello"))
+        assertFalse(TextToSpeechPolicy.shouldSpeak(true, true, true, "Hello"))
+        assertFalse(TextToSpeechPolicy.shouldSpeak(false, true, false, "Hello"))
+        assertFalse(TextToSpeechPolicy.shouldSpeak(false, true, true, "  "))
+        assertFalse(TextToSpeechPolicy.shouldSpeak(false, false, true, "Hello"))
     }
 }
