@@ -683,21 +683,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             return
         }
         userRequestedStop = false
-        if (error == SpeechRecognizer.ERROR_CLIENT ||
-            error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
-        ) {
+        if (SpeechErrorPolicy.shouldRecreateRecognizer(error)) {
             recreateSpeechRecognizer()
             status.value = "Speech service reset. Tap Start talking to try again."
             return
         }
-        status.value = when (error) {
-            SpeechRecognizer.ERROR_AUDIO -> "Audio recording error. Please try again."
-            SpeechRecognizer.ERROR_CLIENT -> "Speech service was interrupted. Please try again."
-            SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission is missing."
-            SpeechRecognizer.ERROR_NETWORK, SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Network problem during speech recognition."
-            SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "I didn't catch that. Tap Start talking and try again."
-            else -> "Speech recognition failed (code $error)."
-        }
+        status.value = SpeechErrorPolicy.userMessage(error)
     }
 
     override fun onResults(results: Bundle?) {
