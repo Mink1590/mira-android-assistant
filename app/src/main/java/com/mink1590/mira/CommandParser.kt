@@ -9,6 +9,11 @@ import java.util.Locale
 data class ReminderRequest(val delayMinutes: Int, val message: String)
 
 object CommandParser {
+    fun isCancelReminderCommand(spokenText: String): Boolean {
+        val command = spokenText.trim().lowercase(Locale.ROOT)
+        return command in setOf("cancel reminder", "cancel my reminder", "रिमाइंडर रद्द करो")
+    }
+
     fun parseReminderCommand(spokenText: String): ReminderRequest? {
         val text = spokenText.trim()
         val english = Regex("(?i)^remind me in (\\d{1,4}) (minutes?|mins?|hours?|hrs?) to (.+)$").matchEntire(text)

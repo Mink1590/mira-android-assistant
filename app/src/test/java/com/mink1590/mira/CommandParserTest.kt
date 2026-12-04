@@ -118,6 +118,13 @@ class CommandParserTest {
     }
 
     @Test
+    fun recognizesCancelReminderCommand() {
+        assertTrue(CommandParser.isCancelReminderCommand("cancel reminder"))
+        assertTrue(CommandParser.isCancelReminderCommand("रिमाइंडर रद्द करो"))
+        assertFalse(CommandParser.isCancelReminderCommand("remind me in 5 minutes to stretch"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }
