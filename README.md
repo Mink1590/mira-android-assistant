@@ -1,1 +1,1 @@
-# tesseract image.pdf output.txt
+# mira-android assistant.pdf output.txt
