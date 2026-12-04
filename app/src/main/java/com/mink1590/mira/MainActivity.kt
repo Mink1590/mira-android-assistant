@@ -4,8 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
@@ -45,7 +43,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) startListening() else status.value = "Microphone permission is required for voice input."
+        if (granted) startListening()
+        else status.value = "Microphone permission is required for voice input."
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -61,7 +60,14 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
         textToSpeech = TextToSpeech(this) { result ->
             ttsReady = result == TextToSpeech.SUCCESS
-            if (ttsReady) textToSpeech?.language = Locale.US
+            if (ttsReady) {
+                val languageResult = textToSpeech?.setLanguage(Locale.US)
+                if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                    languageResult == TextToSpeech.LANG_NOT_SUPPORTED
+                ) {
+                    status.value = "The selected text-to-speech language is unavailable."
+                }
+            }
         }
 
         setContent {
@@ -113,6 +119,60 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
     }
 
+    private fun handleCommand(spokenText: String) {
+        val cleaned = spokenText.trim()
+            .replace(Regex("(?i)^mira[, ]+"), "")
+            .replace(Regex("(?i)^please "), "")
+            .trim()
+
+        val openMatch = Regex("(?i)^(open|launch|start)\\s+(.+)$").matchEntire(cleaned)
+        if (openMatch == null) {
+            status.value = "Command not supported yet"
+            speak("I heard you. For now, try saying, open, followed by an app name.")
+            return
+        }
+
+        val requestedApp = openMatch.groupValues[2]
+            .replace(Regex("(?i)\\s+please$"), "")
+            .trim()
+        val launchIntent = findLaunchIntent(requestedApp)
+
+        if (launchIntent == null) {
+            status.value = "App not found: $requestedApp"
+            speak("I couldn't find an installed app called $requestedApp.")
+            return
+        }
+
+        val appLabel = launchIntent.getStringExtra(EXTRA_APP_LABEL) ?: requestedApp
+        launchIntent.removeExtra(EXTRA_APP_LABEL)
+        try {
+            startActivity(launchIntent)
+            status.value = "Opening $appLabel"
+            speak("Opening $appLabel.")
+        } catch (exception: Exception) {
+            status.value = "Couldn't open $appLabel"
+            speak("I couldn't open $appLabel.")
+        }
+    }
+
+    private fun findLaunchIntent(requestedName: String): Intent? {
+        val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val apps = packageManager.queryIntentActivities(launcherIntent, 0)
+        val target = requestedName.lowercase(Locale.ROOT)
+
+        val match = apps.firstOrNull {
+            it.loadLabel(packageManager).toString().trim().lowercase(Locale.ROOT) == target
+        } ?: apps.firstOrNull {
+            val label = it.loadLabel(packageManager).toString().trim().lowercase(Locale.ROOT)
+            label.contains(target) || target.contains(label)
+        } ?: return null
+
+        val packageName = match.activityInfo.packageName
+        val launch = packageManager.getLaunchIntentForPackage(packageName) ?: return null
+        val label = match.loadLabel(packageManager).toString()
+        return launch.putExtra(EXTRA_APP_LABEL, label)
+    }
+
     override fun onReadyForSpeech(params: Bundle?) { status.value = "Listening — go ahead." }
     override fun onBeginningOfSpeech() { status.value = "Hearing you…" }
     override fun onRmsChanged(rmsdB: Float) {}
@@ -128,6 +188,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             else -> "Speech recognition failed (code $error)."
         }
     }
+
     override fun onResults(results: Bundle?) {
         val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (words.isNullOrBlank()) {
@@ -135,14 +196,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             status.value = "No speech detected"
         } else {
             transcript.value = words
-            status.value = "Voice input received"
-            speak("I heard: $words")
+            handleCommand(words)
         }
     }
+
     override fun onPartialResults(partialResults: Bundle?) {
         val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (!partial.isNullOrBlank()) transcript.value = partial
     }
+
     override fun onEvent(eventType: Int, params: Bundle?) {}
 
     override fun onDestroy() {
@@ -150,6 +212,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         super.onDestroy()
+    }
+
+    companion object {
+        private const val EXTRA_APP_LABEL = "com.mink1590.mira.EXTRA_APP_LABEL"
     }
 }
 
@@ -185,15 +251,16 @@ private fun MiraHome(
                     Text("Mira heard:", style = MaterialTheme.typography.titleSmall)
                     Text(transcript, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "For now, Mira transcribes your speech and reads it back. Understanding commands comes next.",
+                        "Try: “Mira, open Groww” or “Open WhatsApp”.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
-            Text("Next capabilities", style = MaterialTheme.typography.titleLarge)
-            CapabilityRow("Apps", "Open and navigate supported apps", "Planned")
+            Text("Capabilities", style = MaterialTheme.typography.titleLarge)
+            CapabilityRow("Voice", "Speech recognition and spoken responses", "Starter")
+            CapabilityRow("Apps", "Open installed apps by voice command", "Starter")
             CapabilityRow("Screen", "Understand visible content with consent", "Planned")
             CapabilityRow("Calls", "User-controlled calling workflows", "Planned")
             Spacer(modifier = Modifier.weight(1f))
