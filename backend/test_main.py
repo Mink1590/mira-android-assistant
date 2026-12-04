@@ -65,6 +65,7 @@ class TokenValidationTests(unittest.TestCase):
         self.assertEqual({"reply": "Hello from Mira."}, result)
         openai.assert_called_once_with(api_key="server-only-key", timeout=20.0, max_retries=1)
         provider.responses.create.assert_called_once()
+        self.assertEqual(600, provider.responses.create.call_args.kwargs["max_output_tokens"])
 
 
 if __name__ == "__main__":

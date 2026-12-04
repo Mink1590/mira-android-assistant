@@ -64,6 +64,7 @@ def chat(
                 "Do not initiate purchases, financial transactions, messages, or calls."
             ),
             input=conversation,
+            max_output_tokens=600,
         )
         reply = response.output_text.strip()
         if not reply:
