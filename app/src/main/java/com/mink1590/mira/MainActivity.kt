@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private var textToSpeech: TextToSpeech? = null
     private val transcript = mutableStateOf("Nothing heard yet.")
     private val status = mutableStateOf("Ready")
+    private val speechLanguage = mutableStateOf("en-US")
     private var ttsReady = false
 
     private val microphonePermission = registerForActivityResult(
@@ -61,7 +62,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         textToSpeech = TextToSpeech(this) { result ->
             ttsReady = result == TextToSpeech.SUCCESS
             if (ttsReady) {
-                val languageResult = textToSpeech?.setLanguage(Locale.US)
+                val languageResult = textToSpeech?.setLanguage(Locale.forLanguageTag(speechLanguage.value))
                 if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
                     languageResult == TextToSpeech.LANG_NOT_SUPPORTED
                 ) {
@@ -75,6 +76,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                 MiraHome(
                     transcript = transcript.value,
                     status = status.value,
+                    selectedLanguage = speechLanguage.value,
+                    onSelectLanguage = ::selectLanguage,
                     onStartListening = ::requestMicrophoneAndListen
                 )
             }
@@ -100,7 +103,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage.value)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
             putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to Mira")
         }
@@ -113,7 +116,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
     }
 
-    private fun speak(message: String) {
+    private fun selectLanguage(languageTag: String) {\n        speechLanguage.value = languageTag\n        val result = textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))\n        status.value = if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {\n            "Speech voice unavailable for $languageTag"\n        } else {\n            if (languageTag == "hi-IN") "हिन्दी चुनी गई" else "English selected"\n        }\n    }\n\n    private fun speak(message: String) {
         if (ttsReady) {
             textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "mira-response")
         }
@@ -215,8 +218,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 @Composable
 private fun MiraHome(
     transcript: String,
-    status: String,
-    onStartListening: () -> Unit
+    status: String,\n    selectedLanguage: String,\n    onSelectLanguage: (String) -> Unit,\n    onStartListening: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -237,8 +239,7 @@ private fun MiraHome(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text("Talk to Mira", style = MaterialTheme.typography.titleLarge)
-                    Text(status, style = MaterialTheme.typography.labelMedium)
-                    Button(onClick = onStartListening) {
+                    Text(status, style = MaterialTheme.typography.labelMedium)\n                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {\n                        Button(onClick = { onSelectLanguage("en-US") }) { Text(if (selectedLanguage == "en-US") "✓ English" else "English") }\n                        Button(onClick = { onSelectLanguage("hi-IN") }) { Text(if (selectedLanguage == "hi-IN") "✓ हिन्दी" else "हिन्दी") }\n                    }\n                    Button(onClick = onStartListening) {
                         Text("Start talking")
                     }
                     Text("Mira heard:", style = MaterialTheme.typography.titleSmall)
