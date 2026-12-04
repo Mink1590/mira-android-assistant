@@ -318,7 +318,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
         if (CommandParser.isHelpCommand(spokenText)) {
             status.value = "Showing supported voice commands"
-            speak("You can ask me to open an app, read your screen after enabling screen access, repeat my last response, stop listening, or open the dialer for a phone number or selected contact. I always ask before opening contacts or the dialer.")
+            speak("You can ask me to open an app, read your screen after enabling screen access, repeat my last response, stop listening, or open the dialer for a phone number or selected contact. I can also set a reminder after you confirm it. I always ask before opening contacts or the dialer.")
             return
         }
 
@@ -563,7 +563,8 @@ private fun MiraHome(
             CapabilityRow("Voice", "Speech recognition and spoken responses", "Starter")
             CapabilityRow("Apps", "Open installed apps by voice command", "Starter")
             CapabilityRow("Screen", "Understand visible content with consent", "Planned")
-            CapabilityRow("Calls", "User-controlled calling workflows", "Planned")
+            CapabilityRow("Calls", "Contact and number dialing with confirmation", "Starter")
+            CapabilityRow("Reminders", "Local notifications with confirmation", "Starter")
             Spacer(modifier = Modifier.weight(1f))
             Text(
                 "Mira asks before sensitive actions and keeps you in control.",
