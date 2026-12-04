@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        ReminderScheduler.restore(this)
         speechLanguage.value = getSharedPreferences("mira_settings", MODE_PRIVATE)
             .getString("speech_language", "en-US") ?: "en-US"
         screenAccessEnabled.value = isAccessibilityServiceEnabled()

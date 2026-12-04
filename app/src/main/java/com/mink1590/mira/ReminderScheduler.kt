@@ -135,12 +135,9 @@ object ReminderScheduler {
 
     fun restore(context: Context) {
         ReminderStore.pending(context).forEach { record ->
-            try {
-                schedule(context, record)
-            } catch (_: Exception) {
-                // A failed restore must not leave an unserviceable reminder pending forever.
-                ReminderStore.remove(context, record.id)
-            }
+            // Keep persisted records if a transient platform error prevents restoration.
+            // The next app launch or boot broadcast can retry scheduling.
+            runCatching { schedule(context, record) }
         }
     }
 }

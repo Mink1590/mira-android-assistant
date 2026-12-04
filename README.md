@@ -45,7 +45,7 @@ Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client 
 4. Try “summarize my screen” and verify the privacy confirmation appears before any screen text is sent.
 5. Try a phone-number call command and confirm that only the dialer opens.
 6. Try a WhatsApp draft and verify that Mira opens a prefilled draft but does not tap Send.
-7. Set multiple one-minute reminders, test that “cancel reminder” cancels only the most recently scheduled one, and verify remaining reminders are restored after reboot.
+7. Set multiple one-minute reminders, test that “cancel reminder” cancels only the most recently scheduled one, and verify remaining reminders are restored after reboot and when Mira is next opened.
 8. Configure the HTTPS backend URL and client token, tap Test, ask a question, and clear the conversation.
 
 ## Planned work
