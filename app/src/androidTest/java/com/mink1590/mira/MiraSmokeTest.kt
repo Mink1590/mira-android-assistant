@@ -75,7 +75,33 @@ class MiraSmokeTest {
     }
 
     @Test
-    fun reminderReceiverConsumesReminderWhenNotificationPermissionIsDenied() {
+    fun reminderSchedulingRestoreAndCancellationManagePendingIntent() {
+        val context = composeRule.activity
+        val id = 41003
+        val record = ReminderRecord(
+            id,
+            "scheduler test",
+            System.currentTimeMillis() + 10 * 60_000L
+        )
+        val intent = android.content.Intent(context, ReminderReceiver::class.java)
+        val noCreateFlags = android.app.PendingIntent.FLAG_NO_CREATE or
+            android.app.PendingIntent.FLAG_IMMUTABLE
+
+        ReminderStore.clear(context)
+        ReminderScheduler.saveAndSchedule(context, record)
+        assertNotNull(android.app.PendingIntent.getBroadcast(context, id, intent, noCreateFlags))
+
+        // Rebuilding alarms from persisted records must be safe and idempotent.
+        ReminderScheduler.restore(context)
+        assertNotNull(android.app.PendingIntent.getBroadcast(context, id, intent, noCreateFlags))
+
+        ReminderScheduler.cancel(context, record)
+        assertNull(android.app.PendingIntent.getBroadcast(context, id, intent, noCreateFlags))
+        assertFalse(ReminderStore.pending(context).any { it.id == id })
+    }
+
+    @Test
+    fun reminderReceiverConsumesReminderAfterItFires() {
         val context = composeRule.activity
         val id = 41888
         ReminderStore.clear(context)
