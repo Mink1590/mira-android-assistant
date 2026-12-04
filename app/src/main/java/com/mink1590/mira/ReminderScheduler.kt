@@ -102,6 +102,31 @@ object ReminderScheduler {
         ReminderStore.remove(context, record.id)
     }
 
+    fun cancelLegacyLast(context: Context): Boolean {
+        val preferences = context.getSharedPreferences("mira_reminders", Context.MODE_PRIVATE)
+        val requestCode = preferences.getInt("last_reminder_id", -1)
+        if (requestCode == -1) return false
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            requestCode,
+            Intent(context, ReminderReceiver::class.java),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pendingIntent != null) {
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pendingIntent)
+            pendingIntent.cancel()
+        }
+        preferences.edit().remove("last_reminder_id").apply()
+        return pendingIntent != null
+    }
+
+    fun removeLegacyId(context: Context, id: Int) {
+        val preferences = context.getSharedPreferences("mira_reminders", Context.MODE_PRIVATE)
+        if (preferences.getInt("last_reminder_id", -1) == id) {
+            preferences.edit().remove("last_reminder_id").apply()
+        }
+    }
+
     fun restore(context: Context) {
         ReminderStore.pending(context).forEach { schedule(context, it) }
     }

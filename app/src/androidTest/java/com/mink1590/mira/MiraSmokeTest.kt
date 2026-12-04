@@ -75,6 +75,28 @@ class MiraSmokeTest {
     }
 
     @Test
+    fun legacyReminderIdCanBeCancelledAfterUpgrade() {
+        val context = composeRule.activity
+        val id = 41999
+        val intent = android.content.Intent(context, ReminderReceiver::class.java)
+        val pending = android.app.PendingIntent.getBroadcast(
+            context, id, intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        context.getSharedPreferences("mira_reminders", android.content.Context.MODE_PRIVATE)
+            .edit().putInt("last_reminder_id", id).commit()
+
+        assertEquals(true, ReminderScheduler.cancelLegacyLast(context))
+        assertEquals(-1, context.getSharedPreferences("mira_reminders", android.content.Context.MODE_PRIVATE)
+            .getInt("last_reminder_id", -1))
+        assertEquals(null, android.app.PendingIntent.getBroadcast(
+            context, id, intent,
+            android.app.PendingIntent.FLAG_NO_CREATE or android.app.PendingIntent.FLAG_IMMUTABLE
+        ))
+        pending.cancel()
+    }
+
+    @Test
     fun backendTokenIsEncryptedAndCanBeCleared() {
         val context = composeRule.activity
         val secret = "mira-instrumentation-test-token"

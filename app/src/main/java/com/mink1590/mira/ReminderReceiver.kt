@@ -21,6 +21,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val message = intent.getStringExtra(EXTRA_MESSAGE) ?: "You asked Mira to remind you."
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 1001)
         ReminderStore.remove(context, notificationId)
+        ReminderScheduler.removeLegacyId(context, notificationId)
         val manager = context.getSystemService(NotificationManager::class.java)
 
         if (Build.VERSION.SDK_INT >= 26) {

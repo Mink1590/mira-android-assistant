@@ -371,8 +371,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private fun cancelLastReminder() {
         val latest = ReminderStore.pending(this).maxByOrNull { it.createdAtMillis }
         if (latest == null) {
-            status.value = "No scheduled reminder to cancel"
-            speak("There is no pending reminder to cancel.")
+            val cancelledLegacy = ReminderScheduler.cancelLegacyLast(this)
+            status.value = if (cancelledLegacy) "Last reminder cancelled" else "No scheduled reminder to cancel"
+            speak(if (cancelledLegacy) "Your last reminder has been cancelled." else "There is no pending reminder to cancel.")
             return
         }
         ReminderScheduler.cancel(this, latest)
