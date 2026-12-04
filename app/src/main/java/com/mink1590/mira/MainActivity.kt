@@ -68,7 +68,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private var reminderAwaitingPermission: ReminderRequest? = null
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
-    private var suppressNextRecognitionError = false
+    private var userRequestedStop = false
+    @Volatile private var activityDestroyed = false
 
     private val contactPicker = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -130,13 +131,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
 
         textToSpeech = TextToSpeech(this) { result ->
-            ttsReady = result == TextToSpeech.SUCCESS
-            if (ttsReady) {
-                val languageResult = textToSpeech?.setLanguage(Locale.forLanguageTag(speechLanguage.value))
-                if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
-                    languageResult == TextToSpeech.LANG_NOT_SUPPORTED
-                ) {
-                    status.value = "The selected text-to-speech language is unavailable."
+            if (!activityDestroyed) {
+                ttsReady = result == TextToSpeech.SUCCESS
+                if (ttsReady) {
+                    val languageResult = textToSpeech?.setLanguage(Locale.forLanguageTag(speechLanguage.value))
+                    if (languageResult == TextToSpeech.LANG_MISSING_DATA ||
+                        languageResult == TextToSpeech.LANG_NOT_SUPPORTED
+                    ) {
+                        status.value = "The selected text-to-speech language is unavailable."
+                    }
                 }
             }
         }
@@ -284,6 +287,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
         backendStatus.value = "Testing backend connection…"
         MiraBackendClient.sendMessage(url, token, "Reply with exactly: Mira backend connected.") { result ->
+            if (activityDestroyed || isFinishing || isDestroyed) return@sendMessage
             result.onSuccess {
                 backendStatus.value = "Backend reachable"
                 status.value = "AI backend test successful"
@@ -322,6 +326,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
         status.value = "Thinking…"
         MiraBackendClient.sendMessage(url, token, message, conversationHistory.toList()) { result ->
+            if (activityDestroyed || isFinishing || isDestroyed) return@sendMessage
             result.onSuccess { reply ->
                 if (rememberInHistory) {
                     conversationHistory.add("user" to message)
@@ -447,7 +452,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun stopListening() {
-        suppressNextRecognitionError = true
+        userRequestedStop = true
         speechRecognizer?.cancel()
         status.value = "Stopped listening"
     }
@@ -459,7 +464,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             return
         }
 
-        suppressNextRecognitionError = false
+        userRequestedStop = false
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage.value)
@@ -660,10 +665,11 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onBufferReceived(buffer: ByteArray?) {}
     override fun onEndOfSpeech() { status.value = "Processing speech…" }
     override fun onError(error: Int) {
-        if (suppressNextRecognitionError) {
-            suppressNextRecognitionError = false
+        if (userRequestedStop && error == SpeechRecognizer.ERROR_CLIENT) {
+            userRequestedStop = false
             return
         }
+        userRequestedStop = false
         status.value = when (error) {
             SpeechRecognizer.ERROR_AUDIO -> "Audio recording error. Please try again."
             SpeechRecognizer.ERROR_CLIENT -> "Speech service was interrupted. Please try again."
@@ -675,7 +681,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onResults(results: Bundle?) {
-        suppressNextRecognitionError = false
+        userRequestedStop = false
         val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (words.isNullOrBlank()) {
             transcript.value = "I didn't catch that. Please try again."
@@ -694,6 +700,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onEvent(eventType: Int, params: Bundle?) {}
 
     override fun onDestroy() {
+        activityDestroyed = true
+        ttsReady = false
         speechRecognizer?.destroy()
         textToSpeech?.stop()
         textToSpeech?.shutdown()
