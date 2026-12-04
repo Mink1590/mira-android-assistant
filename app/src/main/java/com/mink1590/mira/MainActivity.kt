@@ -792,7 +792,7 @@ private fun MiraHome(
             onDismissRequest = onCancelMessageDraft,
             title = { Text("Confirm WhatsApp draft") },
             text = {
-                Text("To: +${pendingMessageDraft.phoneNumber}\\n\\n${pendingMessageDraft.message}\\n\\nMira will not send it. Review and tap Send in WhatsApp.")
+                Text("To: +${pendingMessageDraft.phoneNumber}\n\n${pendingMessageDraft.message}\n\nMira will not send it. Review and tap Send in WhatsApp.")
             },
             confirmButton = {
                 TextButton(onClick = onConfirmMessageDraft) { Text("Open WhatsApp") }
