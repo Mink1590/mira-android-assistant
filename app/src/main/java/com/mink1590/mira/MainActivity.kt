@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private var lastSpokenMessage: String? = null
     private var userRequestedStop = false
     private var recognitionInProgress = false
+    private var activityInForeground = false
     @Volatile private var activityDestroyed = false
 
     private val contactPicker = registerForActivityResult(
@@ -200,6 +201,17 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        activityInForeground = true
+    }
+
+    override fun onStop() {
+        activityInForeground = false
+        runCatching { textToSpeech?.stop() }
+        super.onStop()
     }
 
     override fun onResume() {
@@ -518,7 +530,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     private fun speak(message: String) {
         lastSpokenMessage = message
-        if (!TextToSpeechPolicy.shouldSpeak(activityDestroyed, ttsReady, message)) return
+        if (!TextToSpeechPolicy.shouldSpeak(activityDestroyed, activityInForeground, ttsReady, message)) return
         val result = runCatching {
             textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "mira-response")
         }.getOrNull()
