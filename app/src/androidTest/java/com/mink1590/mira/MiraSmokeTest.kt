@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -27,12 +28,24 @@ class MiraSmokeTest {
     }
 
     @Test
-    fun languageSelectionUpdatesTheVisibleSelection() {
+    fun languageSelectionPersistsAfterActivityRecreation() {
         composeRule.onNodeWithText("हिन्दी").performClick()
+        composeRule.onNodeWithText("✓ हिन्दी").assertIsDisplayed()
+
+        composeRule.activityRule.scenario.recreate()
         composeRule.onNodeWithText("✓ हिन्दी").assertIsDisplayed()
 
         composeRule.onNodeWithText("English").performClick()
         composeRule.onNodeWithText("✓ English").assertIsDisplayed()
+    }
+
+    @Test
+    fun backendRejectsAnInsecureHttpUrl() {
+        composeRule.onNodeWithText("HTTPS backend URL").performScrollTo().performTextInput("http://api.example.com")
+        composeRule.onNodeWithText("Save backend").performScrollTo().performClick()
+        composeRule.onNodeWithText(
+            "Enter a valid HTTPS backend URL without credentials or query parameters"
+        ).assertIsDisplayed()
     }
 
     @Test
