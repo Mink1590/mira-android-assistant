@@ -14,6 +14,6 @@ internal object ReminderRecordPolicy {
         records.asSequence()
             .filter(::isValid)
             .sortedWith(compareBy<ReminderRecord> { it.createdAtMillis }.thenBy { it.id })
-            .takeLast(MAX_PENDING_REMINDERS)
             .toList()
+            .takeLast(MAX_PENDING_REMINDERS)
 }
