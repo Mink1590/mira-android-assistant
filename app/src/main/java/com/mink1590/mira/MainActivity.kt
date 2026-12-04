@@ -777,6 +777,7 @@ private fun MiraHome(
             CapabilityRow("Apps", "Open installed apps by voice command", "Starter")
             CapabilityRow("Screen", "Read visible text with opt-in access", "Opt-in")
             CapabilityRow("Calls", "Contact and number dialing with confirmation", "Starter")
+            CapabilityRow("Messages", "WhatsApp drafts; you review and send", "Starter")
             CapabilityRow("Reminders", "Local notifications with confirmation", "Starter")
             CapabilityRow("AI", "Natural-language replies through your secure backend", if (backendConfigured) "Configured" else "Setup")
             Text(
