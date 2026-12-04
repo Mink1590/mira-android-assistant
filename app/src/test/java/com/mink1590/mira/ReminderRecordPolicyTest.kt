@@ -12,6 +12,7 @@ class ReminderRecordPolicyTest {
         assertFalse(ReminderRecordPolicy.isValid(ReminderRecord(0, "take medicine", 100L, 50L)))
         assertFalse(ReminderRecordPolicy.isValid(ReminderRecord(1, "x", 100L, 50L)))
         assertFalse(ReminderRecordPolicy.isValid(ReminderRecord(1, "x".repeat(121), 100L, 50L)))
+        assertFalse(ReminderRecordPolicy.isValid(ReminderRecord(1, " ".repeat(500) + "ok", 100L, 50L)))
         assertFalse(ReminderRecordPolicy.isValid(ReminderRecord(1, "take medicine", -1L, 50L)))
         assertFalse(ReminderRecordPolicy.isValid(ReminderRecord(1, "take medicine", 100L, -1L)))
     }
