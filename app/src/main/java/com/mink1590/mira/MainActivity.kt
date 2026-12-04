@@ -116,7 +116,17 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
     }
 
-    private fun selectLanguage(languageTag: String) {\n        speechLanguage.value = languageTag\n        val result = textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))\n        status.value = if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {\n            "Speech voice unavailable for $languageTag"\n        } else {\n            if (languageTag == "hi-IN") "हिन्दी चुनी गई" else "English selected"\n        }\n    }\n\n    private fun speak(message: String) {
+    private fun selectLanguage(languageTag: String) {
+        speechLanguage.value = languageTag
+        val result = textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))
+        status.value = if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
+            "Speech voice unavailable for $languageTag"
+        } else {
+            if (languageTag == "hi-IN") "हिन्दी चुनी गई" else "English selected"
+        }
+    }
+
+    private fun speak(message: String) {
         if (ttsReady) {
             textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "mira-response")
         }
@@ -218,7 +228,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 @Composable
 private fun MiraHome(
     transcript: String,
-    status: String,\n    selectedLanguage: String,\n    onSelectLanguage: (String) -> Unit,\n    onStartListening: () -> Unit
+    status: String,
+    selectedLanguage: String,
+    onSelectLanguage: (String) -> Unit,
+    onStartListening: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -239,7 +252,12 @@ private fun MiraHome(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Text("Talk to Mira", style = MaterialTheme.typography.titleLarge)
-                    Text(status, style = MaterialTheme.typography.labelMedium)\n                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {\n                        Button(onClick = { onSelectLanguage("en-US") }) { Text(if (selectedLanguage == "en-US") "✓ English" else "English") }\n                        Button(onClick = { onSelectLanguage("hi-IN") }) { Text(if (selectedLanguage == "hi-IN") "✓ हिन्दी" else "हिन्दी") }\n                    }\n                    Button(onClick = onStartListening) {
+                    Text(status, style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(onClick = { onSelectLanguage("en-US") }) { Text(if (selectedLanguage == "en-US") "✓ English" else "English") }
+                        Button(onClick = { onSelectLanguage("hi-IN") }) { Text(if (selectedLanguage == "hi-IN") "✓ हिन्दी" else "हिन्दी") }
+                    }
+                    Button(onClick = onStartListening) {
                         Text("Start talking")
                     }
                     Text("Mira heard:", style = MaterialTheme.typography.titleSmall)
