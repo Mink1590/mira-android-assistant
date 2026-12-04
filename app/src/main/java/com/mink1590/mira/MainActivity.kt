@@ -217,9 +217,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     private fun saveBackendSettings() {
         val candidate = backendUrl.value.trim()
-        val parsed = Uri.parse(candidate)
-        if (!parsed.scheme.equals("https", ignoreCase = true) || parsed.host.isNullOrBlank()) {
-            backendStatus.value = "Enter a valid HTTPS backend URL"
+        if (!BackendUrlValidator.isValid(candidate)) {
+            backendStatus.value = "Enter a valid HTTPS backend URL without credentials or query parameters"
             return
         }
         if (backendTokenInput.value.isNotBlank()) {

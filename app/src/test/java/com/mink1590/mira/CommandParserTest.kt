@@ -151,6 +151,19 @@ class CommandParserTest {
         assertFalse(CommandParser.isSummarizeScreenCommand("read my screen"))
     }
 
+
+    @Test
+    fun validatesSecureBackendBaseUrls() {
+        assertTrue(BackendUrlValidator.isValid("https://api.example.com"))
+        assertTrue(BackendUrlValidator.isValid("https://api.example.com/mira/"))
+        assertFalse(BackendUrlValidator.isValid("http://api.example.com"))
+        assertFalse(BackendUrlValidator.isValid("https:///missing-host"))
+        assertFalse(BackendUrlValidator.isValid("https://user:secret@api.example.com"))
+        assertFalse(BackendUrlValidator.isValid("https://api.example.com?token=secret"))
+        assertFalse(BackendUrlValidator.isValid("https://api.example.com#fragment"))
+        assertFalse(BackendUrlValidator.isValid("https://api.example.com:70000"))
+    }
+
     @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
