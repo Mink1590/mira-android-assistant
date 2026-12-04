@@ -42,4 +42,4 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
           emulator-boot-timeout: 600
-          script: ./gradlew connectedDebugAndroidTest --stacktrace
+          script: gradle connectedDebugAndroidTest --stacktrace
