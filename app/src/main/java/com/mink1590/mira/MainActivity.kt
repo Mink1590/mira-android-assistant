@@ -768,7 +768,7 @@ private fun MiraHome(
                     Text(assistantReply, style = MaterialTheme.typography.bodyMedium)
                     Button(onClick = onClearConversation) { Text("Clear conversation") }
                     Text(
-                        "Try: “Open Groww”, “Read my screen”, “Remind me in 10 minutes to drink water”, “Call 9876543210”, or “WhatsApp 9876543210 saying Hello”.",
+                        "Try: “Open Groww”, “Read my screen”, “Summarize my screen”, “Remind me in 10 minutes to drink water”, “Call 9876543210”, or “WhatsApp 9876543210 saying Hello”.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -782,7 +782,7 @@ private fun MiraHome(
                 ) {
                     Text("Screen understanding", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        if (screenAccessEnabled) "Accessibility access is enabled. Screen text is processed on this device only."
+                        if (screenAccessEnabled) "Accessibility access is enabled. Text stays on-device unless you request a summary and confirm sharing."
                         else "Optional: enable Accessibility access to let Mira read visible screen text. You control this permission in Android Settings.",
                         style = MaterialTheme.typography.bodySmall
                     )
