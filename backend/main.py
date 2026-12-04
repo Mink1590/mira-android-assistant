@@ -49,7 +49,7 @@ def chat(
         raise HTTPException(status_code=503, detail="AI provider is not configured.")
 
     try:
-        client = OpenAI(api_key=api_key)
+        client = OpenAI(api_key=api_key, timeout=20.0, max_retries=1)
         conversation = [
             {"role": item.role, "content": item.content}
             for item in request.history

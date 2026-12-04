@@ -63,7 +63,7 @@ class TokenValidationTests(unittest.TestCase):
             with patch("main.OpenAI", return_value=provider) as openai:
                 result = chat(request, authorization="Bearer expected-token")
         self.assertEqual({"reply": "Hello from Mira."}, result)
-        openai.assert_called_once_with(api_key="server-only-key")
+        openai.assert_called_once_with(api_key="server-only-key", timeout=20.0, max_retries=1)
         provider.responses.create.assert_called_once()
 
 
