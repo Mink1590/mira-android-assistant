@@ -10,6 +10,10 @@ internal object TextToSpeechPolicy {
     fun isLanguageSupported(result: Int?): Boolean =
         result != null && result >= TextToSpeech.LANG_AVAILABLE
 
-    fun shouldSpeak(activityDestroyed: Boolean, engineReady: Boolean, message: String): Boolean =
-        !activityDestroyed && engineReady && message.isNotBlank()
+    fun shouldSpeak(
+        activityDestroyed: Boolean,
+        activityInForeground: Boolean,
+        engineReady: Boolean,
+        message: String
+    ): Boolean = !activityDestroyed && activityInForeground && engineReady && message.isNotBlank()
 }
