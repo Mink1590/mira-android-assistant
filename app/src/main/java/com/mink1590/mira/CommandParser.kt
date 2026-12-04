@@ -7,6 +7,16 @@ import java.util.Locale
  * Side-effectful commands must be handled by a separate confirmation flow.
  */
 object CommandParser {
+    fun isStopListening(spokenText: String): Boolean {
+        val command = spokenText.trim().lowercase(Locale.ROOT)
+        return command in setOf("stop listening", "cancel listening", "रुक जाओ", "सुनना बंद करो")
+    }
+
+    fun isRepeatLastResponse(spokenText: String): Boolean {
+        val command = spokenText.trim().lowercase(Locale.ROOT)
+        return command in setOf("repeat that", "say that again", "repeat", "फिर से बोलो", "दोबारा बोलो")
+    }
+
     fun appToOpen(spokenText: String): String? {
         val cleaned = spokenText.trim()
             .replace(Regex("(?i)^mira[, ]*"), "")
