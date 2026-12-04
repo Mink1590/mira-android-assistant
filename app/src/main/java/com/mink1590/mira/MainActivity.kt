@@ -473,7 +473,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
         if (CommandParser.isHelpCommand(spokenText)) {
             status.value = "Showing supported voice commands"
-            speak("You can ask me to open an app, read your screen after enabling screen access, ask general questions when the AI backend is configured, repeat my last response, stop listening, open the dialer for a phone number or selected contact, or set and cancel reminders. I always ask before opening contacts or the dialer.")
+            speak("You can ask me to open an app, prepare a WhatsApp draft for a number, read your screen after enabling access, ask general questions when the AI backend is configured, repeat my last response, stop listening, open the dialer for a number or selected contact, or set and cancel reminders. I always ask before opening WhatsApp, contacts, or the dialer.")
             return
         }
 
@@ -689,7 +689,7 @@ private fun MiraHome(
                     Text("Mira heard:", style = MaterialTheme.typography.titleSmall)
                     Text(transcript, style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "Try: “Open Groww”, “Read my screen”, “Remind me in 10 minutes to drink water”, or “Call 9876543210”.",
+                        "Try: “Open Groww”, “Read my screen”, “Remind me in 10 minutes to drink water”, “Call 9876543210”, or “WhatsApp 9876543210 saying Hello”.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
