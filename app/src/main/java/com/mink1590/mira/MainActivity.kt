@@ -40,6 +40,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val status = mutableStateOf("Ready")
     private val speechLanguage = mutableStateOf("en-US")
     private var ttsReady = false
+    private var lastSpokenMessage: String? = null
 
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -127,12 +128,32 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun speak(message: String) {
+        lastSpokenMessage = message
         if (ttsReady) {
             textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "mira-response")
         }
     }
 
     private fun handleCommand(spokenText: String) {
+        if (CommandParser.isStopListening(spokenText)) {
+            speechRecognizer?.cancel()
+            status.value = "Stopped listening"
+            speak("Okay, I'll stop listening.")
+            return
+        }
+
+        if (CommandParser.isRepeatLastResponse(spokenText)) {
+            val previous = lastSpokenMessage
+            if (previous.isNullOrBlank()) {
+                status.value = "Nothing to repeat yet"
+                speak("There is nothing to repeat yet.")
+            } else {
+                status.value = "Repeating last response"
+                speak(previous)
+            }
+            return
+        }
+
         val requestedApp = CommandParser.appToOpen(spokenText)
 
         if (requestedApp.isNullOrBlank()) {
