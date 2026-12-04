@@ -20,14 +20,34 @@ class MiraAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || event.packageName?.toString() == packageName) return
-        val root = rootInActiveWindow ?: return
+        if (event == null) return
+
+        // Never retain another app's text while Mira itself is in the foreground.
+        if (event.packageName?.toString() == packageName) {
+            ScreenContextStore.clear()
+            return
+        }
+
+        val root = rootInActiveWindow
+        if (root == null) {
+            // Avoid exposing stale content from the previously active window.
+            ScreenContextStore.clear()
+            return
+        }
+
         try {
+            // A window transition can briefly expose a root belonging to Mira
+            // even when the event originated from another package.
+            if (root.packageName?.toString() == packageName) {
+                ScreenContextStore.clear()
+                return
+            }
+
             val lines = mutableListOf<String>()
             collectVisibleText(root, lines, 0)
             ScreenContextStore.visibleText.value = lines.distinct()
                 .take(MAX_LINES)
-                .joinToString("\n")
+                .joinToString("\\n")
                 .take(MAX_CHARS)
                 .ifBlank { "No readable screen text found." }
         } finally {
@@ -44,11 +64,13 @@ class MiraAccessibilityService : AccessibilityService() {
     ) {
         if (depth > MAX_DEPTH || output.size >= MAX_LINES) return
 
-        if (node.isVisibleToUser && !node.isPassword && !node.isEditable) {
-            node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(output::add)
-            node.contentDescription?.toString()?.trim()
-                ?.takeIf { it.isNotEmpty() }?.let(output::add)
-        }
+        // Do not traverse descendants of editable or password nodes: custom
+        // input controls can expose their contents through child nodes.
+        if (!node.isVisibleToUser || node.isPassword || node.isEditable) return
+
+        node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(output::add)
+        node.contentDescription?.toString()?.trim()
+            ?.takeIf { it.isNotEmpty() }?.let(output::add)
 
         for (index in 0 until node.childCount) {
             if (output.size >= MAX_LINES) break
@@ -59,6 +81,11 @@ class MiraAccessibilityService : AccessibilityService() {
                 child.recycle()
             }
         }
+    }
+
+    override fun onServiceDisconnected() {
+        ScreenContextStore.clear()
+        super.onServiceDisconnected()
     }
 
     override fun onDestroy() {
