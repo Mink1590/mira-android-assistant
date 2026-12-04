@@ -668,21 +668,21 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onReadyForSpeech(params: Bundle?) {
-        if (activityDestroyed) return
+        if (!SpeechSessionPolicy.acceptsActiveCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
         status.value = "Listening — go ahead."
     }
     override fun onBeginningOfSpeech() {
-        if (activityDestroyed) return
+        if (!SpeechSessionPolicy.acceptsActiveCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
         status.value = "Hearing you…"
     }
     override fun onRmsChanged(rmsdB: Float) {}
     override fun onBufferReceived(buffer: ByteArray?) {}
     override fun onEndOfSpeech() {
-        if (activityDestroyed) return
+        if (!SpeechSessionPolicy.acceptsActiveCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
         status.value = "Processing speech…"
     }
     override fun onError(error: Int) {
-        if (activityDestroyed) return
+        if (!SpeechSessionPolicy.acceptsTerminalCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
         recognitionInProgress = false
         if (userRequestedStop && error == SpeechRecognizer.ERROR_CLIENT) {
             userRequestedStop = false
@@ -699,12 +699,14 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     override fun onResults(results: Bundle?) {
         if (activityDestroyed) return
-        recognitionInProgress = false
         if (userRequestedStop) {
+            recognitionInProgress = false
             userRequestedStop = false
             status.value = "Stopped listening"
             return
         }
+        if (!recognitionInProgress) return
+        recognitionInProgress = false
         val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (words.isNullOrBlank()) {
             transcript.value = "I didn't catch that. Please try again."
@@ -716,7 +718,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onPartialResults(partialResults: Bundle?) {
-        if (activityDestroyed || userRequestedStop) return
+        if (!SpeechSessionPolicy.acceptsActiveCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
         val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (!partial.isNullOrBlank()) transcript.value = partial
     }
