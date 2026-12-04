@@ -54,7 +54,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val status = mutableStateOf("Ready")
     private val speechLanguage = mutableStateOf("en-US")
     private val screenAccessEnabled = mutableStateOf(false)
-    private val pendingPhoneNumber = mutableStateOf<String?>(null)
+    private val dialerConfirmation = PendingConfirmation<String>()
     private val pendingContactName = mutableStateOf<String?>(null)
     private val pendingReminder = mutableStateOf<ReminderRequest?>(null)
     private val pendingMessageDraft = mutableStateOf<MessageDraftRequest?>(null)
@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             if (normalized == null) {
                 status.value = "No valid phone number was selected"
             } else {
-                pendingPhoneNumber.value = normalized
+                dialerConfirmation.stage(normalized)
                 status.value = "Confirm before opening the dialer"
             }
         }
@@ -159,7 +159,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     screenText = ScreenContextStore.visibleText.value,
                     onOpenAccessibilitySettings = ::openAccessibilitySettings,
                     onClearScreenText = ::clearScreenText,
-                    pendingPhoneNumber = pendingPhoneNumber.value,
+                    pendingPhoneNumber = dialerConfirmation.pendingValue,
                     onConfirmDialer = ::confirmDialerLaunch,
                     onCancelDialer = ::cancelDialerLaunch,
                     pendingContactName = pendingContactName.value,
@@ -205,8 +205,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun confirmDialerLaunch() {
-        val number = pendingPhoneNumber.value ?: return
-        pendingPhoneNumber.value = null
+        val number = dialerConfirmation.consume() ?: return
         try {
             startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:$number")))
             status.value = "Dialer opened. Confirm the call there."
@@ -216,7 +215,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun cancelDialerLaunch() {
-        pendingPhoneNumber.value = null
+        dialerConfirmation.cancel()
         status.value = "Dial request cancelled"
     }
 
@@ -568,7 +567,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
         val phoneNumber = CommandParser.phoneNumberToDial(spokenText)
         if (phoneNumber != null) {
-            pendingPhoneNumber.value = phoneNumber
+            dialerConfirmation.stage(phoneNumber)
             status.value = "Confirm before opening the dialer"
             speak("I can open the dialer for $phoneNumber. Please confirm on screen.")
             return
