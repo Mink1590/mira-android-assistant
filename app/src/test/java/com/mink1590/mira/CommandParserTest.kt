@@ -26,6 +26,20 @@ class CommandParserTest {
     }
 
     @Test
+    fun recognizesStopListeningCommand() {
+        assertEquals(true, CommandParser.isStopListening("Stop listening"))
+        assertEquals(true, CommandParser.isStopListening("सुनना बंद करो"))
+        assertEquals(false, CommandParser.isStopListening("open WhatsApp"))
+    }
+
+    @Test
+    fun recognizesRepeatResponseCommand() {
+        assertEquals(true, CommandParser.isRepeatLastResponse("Repeat that"))
+        assertEquals(true, CommandParser.isRepeatLastResponse("फिर से बोलो"))
+        assertEquals(false, CommandParser.isRepeatLastResponse("open Groww"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }
