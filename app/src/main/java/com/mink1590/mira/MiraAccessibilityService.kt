@@ -38,7 +38,7 @@ class MiraAccessibilityService : AccessibilityService() {
     ) {
         if (depth > 20 || output.size >= 60) return
 
-        if (!node.isPassword && !node.isEditable) {
+        if (node.isVisibleToUser && !node.isPassword && !node.isEditable) {
             node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(output::add)
             node.contentDescription?.toString()?.trim()
                 ?.takeIf { it.isNotEmpty() }?.let(output::add)
