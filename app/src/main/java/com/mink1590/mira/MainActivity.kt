@@ -463,9 +463,17 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         recognitionInProgress = true
         try {
             recognizer.startListening(intent)
+        } catch (exception: SecurityException) {
+            recognitionInProgress = false
+            status.value = "Microphone permission is missing. Please grant it and try again."
+        } catch (exception: IllegalStateException) {
+            recognitionInProgress = false
+            recreateSpeechRecognizer()
+            status.value = "Speech service reset. Tap Start talking to try again."
         } catch (exception: Exception) {
             recognitionInProgress = false
-            status.value = "Could not start listening: ${exception.localizedMessage ?: "unknown error"}"
+            recreateSpeechRecognizer()
+            status.value = "Couldn't start speech recognition. Tap Start talking to try again."
         }
     }
 
