@@ -493,7 +493,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                 speak("Configure the secure AI backend before requesting a screen summary.")
             } else {
                 val snapshot = ScreenContextStore.visibleText.value
-                if (snapshot.isBlank() || snapshot.startsWith("No screen text") || snapshot.startsWith("Screen access enabled") || snapshot == "Screen text cleared." || snapshot == "Screen reading interrupted.") {
+                if (snapshot.isBlank() || snapshot.startsWith("No screen text") || snapshot.startsWith("No readable screen text") || snapshot.startsWith("Screen access enabled") || snapshot == "Screen text cleared." || snapshot == "Screen reading interrupted.") {
                     status.value = "No captured screen text"
                     speak("I don't have any screen text to summarize yet.")
                 } else {
