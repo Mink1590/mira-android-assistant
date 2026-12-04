@@ -3,6 +3,7 @@ package com.mink1590.mira
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -17,6 +18,9 @@ class MiraSmokeTest {
     fun mainAssistantSectionsRender() {
         composeRule.onNodeWithText("Mira AI").assertIsDisplayed()
         composeRule.onNodeWithText("Talk to Mira").assertIsDisplayed()
-        composeRule.onNodeWithText("AI backend").assertIsDisplayed()
+
+        // The backend card is intentionally below the first viewport in the
+        // vertically scrolling home screen. Scroll it into view before checking.
+        composeRule.onNodeWithText("AI backend").performScrollTo().assertIsDisplayed()
     }
 }
