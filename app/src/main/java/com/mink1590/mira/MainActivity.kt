@@ -365,9 +365,14 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             message = reminder.message,
             triggerAtMillis = System.currentTimeMillis() + reminder.delayMinutes * 60_000L
         )
-        ReminderScheduler.saveAndSchedule(this, record)
-        status.value = "Reminder set for ${reminder.delayMinutes} minutes"
-        speak("Reminder set. I'll remind you in ${reminder.delayMinutes} minutes to ${reminder.message}.")
+        try {
+            ReminderScheduler.saveAndSchedule(this, record)
+            status.value = "Reminder set for ${reminder.delayMinutes} minutes"
+            speak("Reminder set. I'll remind you in ${reminder.delayMinutes} minutes to ${reminder.message}.")
+        } catch (exception: Exception) {
+            status.value = "Couldn't schedule this reminder. Please try again."
+            speak("I couldn't schedule that reminder. Please try again.")
+        }
     }
 
     private fun cancelLastReminder() {
