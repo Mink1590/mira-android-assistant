@@ -120,19 +120,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun handleCommand(spokenText: String) {
-        val cleaned = spokenText.trim()
-            .replace(Regex("(?i)^mira[, ]*"), "")
-            .replace(Regex("(?i)^(please\\s+|can you\\s+|could you\\s+)+"), "")
-            .replace(Regex("[?.!,]+$"), "")
-            .trim()
-
-        val englishOpen = Regex("(?i)^(open|launch|start)\\s+(.+)$").matchEntire(cleaned)
-        val hindiOpen = Regex("^(.+?)\\s+(?:खोलो|खोल दो|ओपन करो)$").matchEntire(cleaned)
-        val requestedApp = when {
-            englishOpen != null -> englishOpen.groupValues[2].trim()
-            hindiOpen != null -> hindiOpen.groupValues[1].trim()
-            else -> null
-        }
+        val requestedApp = CommandParser.appToOpen(spokenText)
 
         if (requestedApp.isNullOrBlank()) {
             status.value = "Command not supported yet"
