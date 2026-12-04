@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
     private var userRequestedStop = false
+    private var recognitionInProgress = false
     @Volatile private var activityDestroyed = false
 
     private val contactPicker = registerForActivityResult(
@@ -428,6 +429,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     private fun stopListening() {
         userRequestedStop = true
+        recognitionInProgress = false
         speechRecognizer?.cancel()
         status.value = "Stopped listening"
     }
@@ -436,6 +438,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         val recognizer = speechRecognizer
         if (recognizer == null) {
             status.value = "Speech recognition is unavailable."
+            return
+        }
+        if (recognitionInProgress) {
+            status.value = "Already listening. Say Stop before starting again."
             return
         }
 
@@ -448,9 +454,11 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
         transcript.value = "Listening…"
         status.value = "Listening"
+        recognitionInProgress = true
         try {
             recognizer.startListening(intent)
         } catch (exception: Exception) {
+            recognitionInProgress = false
             status.value = "Could not start listening: ${exception.localizedMessage ?: "unknown error"}"
         }
     }
@@ -640,6 +648,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onBufferReceived(buffer: ByteArray?) {}
     override fun onEndOfSpeech() { status.value = "Processing speech…" }
     override fun onError(error: Int) {
+        recognitionInProgress = false
         if (userRequestedStop && error == SpeechRecognizer.ERROR_CLIENT) {
             userRequestedStop = false
             return
@@ -656,6 +665,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onResults(results: Bundle?) {
+        recognitionInProgress = false
         if (userRequestedStop) {
             userRequestedStop = false
             status.value = "Stopped listening"
@@ -681,6 +691,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     override fun onDestroy() {
         activityDestroyed = true
+        recognitionInProgress = false
         ttsReady = false
         speechRecognizer?.destroy()
         textToSpeech?.stop()
