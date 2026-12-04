@@ -101,6 +101,56 @@ class MiraSmokeTest {
     }
 
     @Test
+    fun bootReceiverRestoresPersistedReminderAlarm() {
+        val context = composeRule.activity
+        val id = 41004
+        val record = ReminderRecord(
+            id,
+            "boot restore test",
+            System.currentTimeMillis() + 10 * 60_000L
+        )
+        val intent = android.content.Intent(context, ReminderReceiver::class.java)
+        val noCreateFlags = android.app.PendingIntent.FLAG_NO_CREATE or
+            android.app.PendingIntent.FLAG_IMMUTABLE
+
+        ReminderStore.clear(context)
+        ReminderStore.save(context, record)
+        ReminderRestoreReceiver().onReceive(
+            context,
+            android.content.Intent(android.content.Intent.ACTION_BOOT_COMPLETED)
+        )
+
+        assertNotNull(android.app.PendingIntent.getBroadcast(context, id, intent, noCreateFlags))
+        ReminderScheduler.cancel(context, record)
+    }
+
+    @Test
+    fun activityLaunchRestoresPersistedReminderAlarm() {
+        val context = composeRule.activity
+        val id = 41005
+        val record = ReminderRecord(
+            id,
+            "launch restore test",
+            System.currentTimeMillis() + 10 * 60_000L
+        )
+        val intent = android.content.Intent(context, ReminderReceiver::class.java)
+        val noCreateFlags = android.app.PendingIntent.FLAG_NO_CREATE or
+            android.app.PendingIntent.FLAG_IMMUTABLE
+
+        ReminderStore.clear(context)
+        ReminderStore.save(context, record)
+        val existing = android.app.PendingIntent.getBroadcast(context, id, intent, noCreateFlags)
+        existing?.cancel()
+
+        composeRule.activityRule.scenario.recreate()
+
+        assertNotNull(android.app.PendingIntent.getBroadcast(
+            composeRule.activity, id, intent, noCreateFlags
+        ))
+        ReminderScheduler.cancel(composeRule.activity, record)
+    }
+
+    @Test
     fun reminderReceiverConsumesReminderAfterItFires() {
         val context = composeRule.activity
         val id = 41888
