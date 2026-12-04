@@ -163,7 +163,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     onBackendUrlChange = { backendUrl.value = it },
                     onBackendTokenChange = { backendTokenInput.value = it },
                     onSaveBackendSettings = ::saveBackendSettings,
-                    onClearBackendSettings = ::clearBackendSettings
+                    onClearBackendSettings = ::clearBackendSettings,
+                    onTestBackend = ::testBackendConnection
                 )
             }
         }
@@ -228,6 +229,26 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         backendTokenInput.value = ""
         backendConfigured.value = false
         backendStatus.value = "AI backend disconnected"
+    }
+
+    private fun testBackendConnection() {
+        val url = backendUrl.value.trim()
+        val token = SecureTokenStore.read(this)
+        if (url.isBlank() || token.isNullOrBlank()) {
+            backendStatus.value = "Save the HTTPS URL and backend token first"
+            return
+        }
+        backendStatus.value = "Testing backend connection…"
+        MiraBackendClient.sendMessage(url, token, "Reply with exactly: Mira backend connected.") { result ->
+            result.onSuccess {
+                backendStatus.value = "Backend reachable"
+                status.value = "AI backend test successful"
+                speak("Mira AI backend connection successful.")
+            }.onFailure {
+                backendStatus.value = "Connection failed; check URL, token, and server"
+                status.value = "AI backend test failed"
+            }
+        }
     }
 
     private fun askBackend(message: String) {
@@ -601,7 +622,8 @@ private fun MiraHome(
     onBackendUrlChange: (String) -> Unit,
     onBackendTokenChange: (String) -> Unit,
     onSaveBackendSettings: () -> Unit,
-    onClearBackendSettings: () -> Unit
+    onClearBackendSettings: () -> Unit,
+    onTestBackend: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -696,6 +718,7 @@ private fun MiraHome(
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(onClick = onSaveBackendSettings) { Text("Save backend") }
                         Button(onClick = onClearBackendSettings) { Text("Disconnect") }
+                        Button(onClick = onTestBackend, enabled = backendConfigured) { Text("Test") }
                     }
                     Text(
                         "The OpenAI API key stays on your server. Mira stores the backend token encrypted with Android Keystore and requires HTTPS.",
@@ -710,7 +733,7 @@ private fun MiraHome(
             CapabilityRow("Screen", "Read visible text with opt-in access", "Opt-in")
             CapabilityRow("Calls", "Contact and number dialing with confirmation", "Starter")
             CapabilityRow("Reminders", "Local notifications with confirmation", "Starter")
-            CapabilityRow("AI", "Contextual answers through a secure backend", "Planned")
+            CapabilityRow("AI", "Natural-language replies through your secure backend", if (backendConfigured) "Configured" else "Setup")
             Text(
                 "Mira asks before sensitive actions and keeps you in control.",
                 style = MaterialTheme.typography.bodySmall,
