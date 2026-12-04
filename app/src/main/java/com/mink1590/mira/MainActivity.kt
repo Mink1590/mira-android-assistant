@@ -259,7 +259,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private fun openWhatsAppDraft() {
         val draft = pendingMessageDraft.value ?: return
         pendingMessageDraft.value = null
-        val uri = Uri.parse("https://wa.me/${draft.phoneNumber}?text=${Uri.encode(draft.message)}")
+        val uri = Uri.parse(WhatsAppDraftLink.create(draft))
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage("com.whatsapp"))
         } catch (primaryException: Exception) {
