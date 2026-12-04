@@ -56,6 +56,13 @@ class CommandParserTest {
     }
 
     @Test
+    fun recognizesClearScreenCommand() {
+        assertEquals(true, CommandParser.isClearScreenCommand("clear screen text"))
+        assertEquals(true, CommandParser.isClearScreenCommand("स्क्रीन टेक्स्ट साफ करो"))
+        assertEquals(false, CommandParser.isClearScreenCommand("read my screen"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }

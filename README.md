@@ -1,39 +1,46 @@
 # Mira AI — Android Personal Assistant
 
-Mira AI is an Android-first personal voice agent designed to understand spoken requests and help the user operate their phone with clear, permission-based controls.
+Mira AI is an Android-first personal voice assistant. The current milestone focuses on safe, user-controlled voice interaction and opt-in screen reading.
 
-## Product direction
+## Implemented
 
-The initial milestone is a reliable voice-first shell, followed by carefully permissioned phone actions:
+- Microphone permission flow and Android SpeechRecognizer.
+- English and Hindi speech input selection, with the selected language saved between launches.
+- Live transcript display and Android TextToSpeech responses.
+- Voice commands to open installed apps, including common aliases such as YT, WA, Mail, and Google Chrome.
+- Stop-listening and repeat-last-response voice commands, plus an on-screen Stop control.
+- Unit tests for English/Hindi app commands, aliases, and utility commands.
+- Optional Android AccessibilityService for reading visible screen text after the user explicitly enables it in Android Settings.
+- Voice command “read my screen” to speak captured text; “clear screen text” clears the in-memory snapshot.
 
-1. **Foundation implemented:** request microphone permission, capture speech, show recognized text, and respond aloud.
-2. **Basic app-launch command implemented:** recognize “open”, “launch”, or “start” followed by an installed app name.
-3. Interpret broader commands with an AI service and respond contextually.
-4. Navigate supported app screens with explicit user enablement.
-5. Read visible screen content using approved screen-capture/accessibility capabilities.
-6. Support calling workflows through Android's supported dialer and telecom APIs.
+## Screen access and privacy
 
-## Current status
+Screen reading is off until the user enables Mira's AccessibilityService in Android Settings. The service only collects visible text and content descriptions, skips password and editable fields, limits the in-memory snapshot, and does not upload or persist screen text. The user can clear the snapshot in the app or by voice. Android accessibility access can be disabled at any time in Settings.
 
-This repository is at the **foundation/scaffold** stage. The current Android app includes a starter UI, microphone permission flow, English/Hindi speech-language selection, Android speech recognition, live transcription, text-to-speech responses, and basic voice commands to open installed launcher apps (for example, “open WhatsApp”). Unit tests cover supported English and Hindi app-launch phrases. General AI command understanding, screen understanding, deeper app automation, and call control are not implemented yet.
+The service currently reads screen content only. It does not tap controls, type, send messages, make calls, or perform financial transactions.
 
-The original `121212.pdf` repository file is intentionally preserved.
+## Planned work
 
-## Technical direction
+1. Secure conversational AI backend (no API keys embedded in the APK).
+2. User-confirmed accessibility actions for supported app workflows.
+3. Read-only financial app screen interpretation before any future transaction-related capability.
+4. Calling workflows using Android-supported dialer and Telecom APIs, with explicit confirmation.
 
-- Kotlin + Jetpack Compose
-- Android SpeechRecognizer and TextToSpeech (implemented starter capability)
-- Android AccessibilityService only for user-enabled assistive automation (planned)
-- MediaProjection / on-device OCR where appropriate and consented (planned)
-- OpenAI API through a secure backend; never commit API keys in the Android app (planned)
+## Technical stack
+
+- Kotlin and Jetpack Compose
+- Android SpeechRecognizer and TextToSpeech
+- Android AccessibilityService with explicit user enablement
+- JUnit unit tests
+- GitHub Actions runs unit tests and assembles the debug APK
 
 ## Build
 
-Open this repository in Android Studio with a current stable Android toolchain. The project targets Android SDK 35 and requires JDK 17. GitHub Actions runs `testDebugUnitTest` and `assembleDebug` on pushes to `main`.
+Open the repository in Android Studio using JDK 17 and the configured Android SDK. CI builds the debug APK and publishes it as a workflow artifact.
 
-## Safety and platform constraints
+## Safety
 
-Mira must request runtime permissions, clearly explain sensitive capabilities, and keep the user in control. Accessibility access is optional and must be enabled by the user in Android Settings. Call handling is constrained by Android's default-dialer and Telecom role requirements. The app must not silently place calls, send messages, or perform financial transactions.
+Mira must request permissions, explain sensitive capabilities, and keep the user in control. It must never silently place calls, send messages, purchase goods, or execute financial transactions.
 
 ## Package
 

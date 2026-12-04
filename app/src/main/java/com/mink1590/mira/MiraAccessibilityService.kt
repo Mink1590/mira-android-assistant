@@ -7,6 +7,10 @@ import androidx.compose.runtime.mutableStateOf
 
 object ScreenContextStore {
     val visibleText = mutableStateOf("No screen text captured yet.")
+
+    fun clear() {
+        visibleText.value = "Screen text cleared."
+    }
 }
 
 class MiraAccessibilityService : AccessibilityService() {
@@ -46,6 +50,11 @@ class MiraAccessibilityService : AccessibilityService() {
                 collectVisibleText(child, output, depth + 1)
             }
         }
+    }
+
+    override fun onDestroy() {
+        ScreenContextStore.clear()
+        super.onDestroy()
     }
 
     override fun onInterrupt() {

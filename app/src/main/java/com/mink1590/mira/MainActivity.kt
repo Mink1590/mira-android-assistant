@@ -89,7 +89,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     onStopListening = ::stopListening,
                     screenAccessEnabled = screenAccessEnabled.value,
                     screenText = ScreenContextStore.visibleText.value,
-                    onOpenAccessibilitySettings = ::openAccessibilitySettings
+                    onOpenAccessibilitySettings = ::openAccessibilitySettings,
+                    onClearScreenText = ::clearScreenText
                 )
             }
         }
@@ -107,6 +108,11 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         ) ?: return false
         val expected = ComponentName(this, MiraAccessibilityService::class.java).flattenToString()
         return enabledServices.split(':').any { it.equals(expected, ignoreCase = true) }
+    }
+
+    private fun clearScreenText() {
+        ScreenContextStore.clear()
+        status.value = "Screen text cleared"
     }
 
     private fun openAccessibilitySettings() {
@@ -171,6 +177,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun handleCommand(spokenText: String) {
+        if (CommandParser.isClearScreenCommand(spokenText)) {
+            clearScreenText()
+            speak("Screen text cleared.")
+            return
+        }
+
         if (CommandParser.isReadScreenCommand(spokenText)) {
             if (!screenAccessEnabled.value) {
                 status.value = "Screen access is disabled"
@@ -304,7 +316,8 @@ private fun MiraHome(
     onStopListening: () -> Unit,
     screenAccessEnabled: Boolean,
     screenText: String,
-    onOpenAccessibilitySettings: () -> Unit
+    onOpenAccessibilitySettings: () -> Unit,
+    onClearScreenText: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -367,6 +380,9 @@ private fun MiraHome(
                             screenText.take(900),
                             style = MaterialTheme.typography.bodySmall
                         )
+                        Button(onClick = onClearScreenText) {
+                            Text("Clear captured text")
+                        }
                     }
                 }
             }
