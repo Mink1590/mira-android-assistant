@@ -289,7 +289,10 @@ private fun MiraHome(
     selectedLanguage: String,
     onSelectLanguage: (String) -> Unit,
     onStartListening: () -> Unit,
-    onStopListening: () -> Unit
+    onStopListening: () -> Unit,
+    screenAccessEnabled: Boolean,
+    screenText: String,
+    onOpenAccessibilitySettings: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
