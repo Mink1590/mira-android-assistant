@@ -7,6 +7,10 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -52,5 +56,25 @@ class MiraSmokeTest {
     fun stopControlUpdatesAssistantStatus() {
         composeRule.onNodeWithText("Stop").performClick()
         composeRule.onNodeWithText("Stopped listening").assertIsDisplayed()
+    }
+
+    @Test
+    fun backendTokenIsEncryptedAndCanBeCleared() {
+        val context = composeRule.activity
+        val secret = "mira-instrumentation-test-token"
+
+        SecureTokenStore.clear(context)
+        SecureTokenStore.save(context, secret)
+        assertEquals(secret, SecureTokenStore.read(context))
+
+        val storedCiphertext = context.getSharedPreferences(
+            "mira_secure_settings",
+            android.content.Context.MODE_PRIVATE
+        ).getString("backend_token", null)
+        assertNotNull(storedCiphertext)
+        assertFalse(storedCiphertext!!.contains(secret))
+
+        SecureTokenStore.clear(context)
+        assertNull(SecureTokenStore.read(context))
     }
 }
