@@ -1,6 +1,6 @@
 import os
 import secrets
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, Header, HTTPException
 from openai import OpenAI
@@ -9,8 +9,14 @@ from pydantic import BaseModel, Field
 app = FastAPI(title="Mira AI Backend", version="0.1.0")
 
 
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=4000)
+
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=12)
 
 
 def valid_client_token(provided: str | None, expected: str | None) -> bool:
@@ -44,14 +50,20 @@ def chat(
 
     try:
         client = OpenAI(api_key=api_key)
+        conversation = [
+            {"role": item.role, "content": item.content}
+            for item in request.history
+        ]
+        conversation.append({"role": "user", "content": request.message})
         response = client.responses.create(
             model=model,
             instructions=(
                 "You are Mira, a concise personal assistant. "
+                "Use the supplied conversation history for continuity. "
                 "Give practical answers. Never claim to have performed phone actions. "
                 "Do not initiate purchases, financial transactions, messages, or calls."
             ),
-            input=request.message,
+            input=conversation,
         )
         reply = response.output_text.strip()
         if not reply:
