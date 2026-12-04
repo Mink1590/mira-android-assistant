@@ -7,6 +7,17 @@ import java.util.Locale
  * Side-effectful commands must be handled by a separate confirmation flow.
  */
 object CommandParser {
+    fun canonicalAppName(requestedName: String): String {
+        return when (requestedName.trim().lowercase(Locale.ROOT)) {
+            "yt", "youtube" -> "youtube"
+            "wa", "whatsapp" -> "whatsapp"
+            "mail", "gmail" -> "gmail"
+            "google chrome", "chrome" -> "chrome"
+            "google maps", "maps" -> "maps"
+            else -> requestedName.trim().lowercase(Locale.ROOT)
+        }
+    }
+
     fun isStopListening(spokenText: String): Boolean {
         val command = spokenText.trim().lowercase(Locale.ROOT)
         return command in setOf("stop listening", "cancel listening", "रुक जाओ", "सुनना बंद करो")

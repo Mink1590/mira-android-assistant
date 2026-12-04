@@ -185,12 +185,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private fun findLaunchIntent(requestedName: String): Intent? {
         val launcherIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val apps = packageManager.queryIntentActivities(launcherIntent, 0)
-        val target = requestedName.lowercase(Locale.ROOT)
+        val target = CommandParser.canonicalAppName(requestedName)
 
         val match = apps.firstOrNull {
-            it.loadLabel(packageManager).toString().trim().lowercase(Locale.ROOT) == target
+            CommandParser.canonicalAppName(it.loadLabel(packageManager).toString()) == target
         } ?: apps.firstOrNull {
-            val label = it.loadLabel(packageManager).toString().trim().lowercase(Locale.ROOT)
+            val label = CommandParser.canonicalAppName(it.loadLabel(packageManager).toString())
             label.contains(target) || target.contains(label)
         } ?: return null
 

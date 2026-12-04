@@ -40,6 +40,15 @@ class CommandParserTest {
     }
 
     @Test
+    fun resolvesCommonAppAliases() {
+        assertEquals("youtube", CommandParser.canonicalAppName("YT"))
+        assertEquals("whatsapp", CommandParser.canonicalAppName("WA"))
+        assertEquals("gmail", CommandParser.canonicalAppName("Mail"))
+        assertEquals("chrome", CommandParser.canonicalAppName("Google Chrome"))
+        assertEquals("groww", CommandParser.canonicalAppName("Groww"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }
