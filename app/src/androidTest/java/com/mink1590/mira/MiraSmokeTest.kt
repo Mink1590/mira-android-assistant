@@ -3,6 +3,7 @@ package com.mink1590.mira
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -19,8 +20,24 @@ class MiraSmokeTest {
         composeRule.onNodeWithText("Mira AI").assertIsDisplayed()
         composeRule.onNodeWithText("Talk to Mira").assertIsDisplayed()
 
-        // The backend card is intentionally below the first viewport in the
-        // vertically scrolling home screen. Scroll it into view before checking.
+        // The backend card is intentionally below the first viewport.
         composeRule.onNodeWithText("AI backend").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Capabilities").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Voice").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun languageSelectionUpdatesTheVisibleSelection() {
+        composeRule.onNodeWithText("हिन्दी").performClick()
+        composeRule.onNodeWithText("✓ हिन्दी").assertIsDisplayed()
+
+        composeRule.onNodeWithText("English").performClick()
+        composeRule.onNodeWithText("✓ English").assertIsDisplayed()
+    }
+
+    @Test
+    fun stopControlUpdatesAssistantStatus() {
+        composeRule.onNodeWithText("Stop").performClick()
+        composeRule.onNodeWithText("Stopped listening").assertIsDisplayed()
     }
 }
