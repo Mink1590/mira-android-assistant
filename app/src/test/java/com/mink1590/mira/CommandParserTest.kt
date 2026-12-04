@@ -138,6 +138,13 @@ class CommandParserTest {
     }
 
     @Test
+    fun recognizesClearConversationCommand() {
+        assertTrue(CommandParser.isClearConversationCommand("clear conversation"))
+        assertTrue(CommandParser.isClearConversationCommand("नई बातचीत शुरू करो"))
+        assertFalse(CommandParser.isClearConversationCommand("clear screen text"))
+    }
+
+    @Test
     fun rejectsUnsupportedCommand() {
         assertNull(CommandParser.appToOpen("What is the weather today?"))
     }

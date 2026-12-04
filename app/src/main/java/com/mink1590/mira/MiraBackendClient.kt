@@ -2,6 +2,7 @@ package com.mink1590.mira
 
 import android.os.Handler
 import android.os.Looper
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.net.URL
@@ -17,6 +18,7 @@ object MiraBackendClient {
         baseUrl: String,
         token: String,
         message: String,
+        history: List<Pair<String, String>> = emptyList(),
         callback: (Result<String>) -> Unit
     ) {
         executor.execute {
@@ -35,7 +37,14 @@ object MiraBackendClient {
                     connection.setRequestProperty("Content-Type", "application/json")
                     connection.setRequestProperty("Authorization", "Bearer $token")
 
-                    val body = JSONObject().put("message", message)
+                    val historyJson = JSONArray().apply {
+                        history.takeLast(12).forEach { (role, content) ->
+                            put(JSONObject().put("role", role).put("content", content))
+                        }
+                    }
+                    val body = JSONObject()
+                        .put("message", message)
+                        .put("history", historyJson)
                         .toString().toByteArray(StandardCharsets.UTF_8)
                     connection.outputStream.use { it.write(body) }
 

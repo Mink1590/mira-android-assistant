@@ -60,6 +60,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val backendTokenInput = mutableStateOf("")
     private val backendConfigured = mutableStateOf(false)
     private val backendStatus = mutableStateOf("AI backend not configured")
+    private val assistantReply = mutableStateOf("No AI reply yet.")
+    private val conversationHistory = mutableListOf<Pair<String, String>>()
     private var reminderAwaitingPermission: ReminderRequest? = null
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
@@ -168,7 +170,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     onBackendTokenChange = { backendTokenInput.value = it },
                     onSaveBackendSettings = ::saveBackendSettings,
                     onClearBackendSettings = ::clearBackendSettings,
-                    onTestBackend = ::testBackendConnection
+                    onTestBackend = ::testBackendConnection,
+                    assistantReply = assistantReply.value,
+                    onClearConversation = ::clearConversation
                 )
             }
         }
@@ -279,6 +283,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         }
     }
 
+    private fun clearConversation() {
+        conversationHistory.clear()
+        assistantReply.value = "Conversation cleared."
+        status.value = "Conversation cleared"
+    }
+
     private fun askBackend(message: String) {
         val url = backendUrl.value.trim()
         val token = SecureTokenStore.read(this)
@@ -288,8 +298,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             return
         }
         status.value = "Thinking…"
-        MiraBackendClient.sendMessage(url, token, message) { result ->
+        MiraBackendClient.sendMessage(url, token, message, conversationHistory.toList()) { result ->
             result.onSuccess { reply ->
+                conversationHistory.add("user" to message)
+                conversationHistory.add("assistant" to reply)
+                while (conversationHistory.size > 12) conversationHistory.removeAt(0)
+                assistantReply.value = reply
                 status.value = "Mira replied"
                 speak(reply)
             }.onFailure {
@@ -455,6 +469,13 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun handleCommand(spokenText: String) {
+        if (CommandParser.isClearConversationCommand(spokenText)) {
+            clearConversation()
+            speak("Conversation cleared.")
+            return
+        }
+
+
         val messageDraft = CommandParser.parseWhatsAppDraft(spokenText)
         if (messageDraft != null) {
             pendingMessageDraft.value = messageDraft
@@ -663,7 +684,9 @@ private fun MiraHome(
     onBackendTokenChange: (String) -> Unit,
     onSaveBackendSettings: () -> Unit,
     onClearBackendSettings: () -> Unit,
-    onTestBackend: () -> Unit
+    onTestBackend: () -> Unit,
+    assistantReply: String,
+    onClearConversation: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -699,6 +722,9 @@ private fun MiraHome(
                     }
                     Text("Mira heard:", style = MaterialTheme.typography.titleSmall)
                     Text(transcript, style = MaterialTheme.typography.bodyLarge)
+                    Text("Mira:", style = MaterialTheme.typography.titleSmall)
+                    Text(assistantReply, style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = onClearConversation) { Text("Clear conversation") }
                     Text(
                         "Try: “Open Groww”, “Read my screen”, “Remind me in 10 minutes to drink water”, “Call 9876543210”, or “WhatsApp 9876543210 saying Hello”.",
                         style = MaterialTheme.typography.bodySmall,

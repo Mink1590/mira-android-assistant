@@ -7,7 +7,7 @@ Mira AI is an Android-first personal voice assistant. The current milestone focu
 - Microphone permission flow and Android SpeechRecognizer.
 - English and Hindi speech input selection, with the selected language saved between launches.
 - Live transcript display and Android TextToSpeech responses.
-- Natural-language questions can use the optional HTTPS backend; screen text is not sent automatically.
+- Natural-language questions can use the optional HTTPS backend with a bounded in-memory conversation history; screen text is not sent automatically.
 - Voice commands to open installed apps, including common aliases such as YT, WA, Mail, and Google Chrome.
 - Stop-listening, repeat-last-response, and spoken Help commands, plus an on-screen Stop control.
 - Confirmed phone-number dialing: Mira opens the Android dialer only after an in-app confirmation and never places the call.
@@ -32,7 +32,7 @@ A FastAPI backend scaffold is included in the backend folder. It uses the OpenAI
 2. Set OPENAI_API_KEY and OPENAI_MODEL. Generate MIRA_CLIENT_TOKEN with `python -c "import secrets; print(secrets.token_urlsafe(48))"` and set it on the server.
 3. Build and run with `docker build -t mira-backend backend` and `docker run --env-file backend/.env -p 8080:8080 mira-backend`, or install backend/requirements.txt and start Uvicorn.
 4. Put the deployed HTTPS base URL and the same MIRA_CLIENT_TOKEN into Mira's AI backend settings, then tap Test.
-5. The app encrypts the client token with Android Keystore. Only ordinary spoken text is sent to the backend; captured screen text is not included automatically.
+5. The app encrypts the client token with Android Keystore. Only ordinary spoken text and up to 12 recent chat turns are sent to the backend; captured screen text is not included automatically. Conversation history stays in app memory and can be cleared.
 
 Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client token private. The backend currently provides conversational text replies only; it cannot execute phone actions.
 

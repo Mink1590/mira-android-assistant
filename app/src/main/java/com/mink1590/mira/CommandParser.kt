@@ -51,6 +51,11 @@ object CommandParser {
         return ReminderRequest(minutes, message)
     }
 
+    fun isClearConversationCommand(spokenText: String): Boolean {
+        val command = spokenText.trim().lowercase(Locale.ROOT)
+        return command in setOf("clear conversation", "clear chat", "नई बातचीत शुरू करो")
+    }
+
     fun isHelpCommand(spokenText: String): Boolean {
         val command = spokenText.trim().lowercase(Locale.ROOT)
         return command in setOf("help", "commands", "what can you do", "मदद", "तुम क्या कर सकती हो")
