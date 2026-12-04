@@ -70,15 +70,20 @@ class MiraAccessibilityService : AccessibilityService() {
         output: MutableList<String>,
         depth: Int
     ) {
-        if (depth > MAX_DEPTH || output.size >= MAX_LINES) return
+        if (output.size >= ScreenTextPolicy.MAX_LINES) return
 
         // Do not traverse descendants of editable or password nodes: custom
         // input controls can expose their contents through child nodes.
-        if (!node.isVisibleToUser || node.isPassword || node.isEditable) return
+        if (!ScreenTextPolicy.shouldTraverseNode(
+                node.isVisibleToUser,
+                node.isPassword,
+                node.isEditable,
+                depth
+            )
+        ) return
 
-        node.text?.toString()?.trim()?.takeIf { it.isNotEmpty() }?.let(output::add)
-        node.contentDescription?.toString()?.trim()
-            ?.takeIf { it.isNotEmpty() }?.let(output::add)
+        ScreenTextPolicy.appendText(node.text, output)
+        ScreenTextPolicy.appendText(node.contentDescription, output)
 
         for (index in 0 until node.childCount) {
             if (output.size >= ScreenTextPolicy.MAX_LINES) break
