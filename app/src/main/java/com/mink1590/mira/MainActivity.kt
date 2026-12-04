@@ -715,8 +715,13 @@ private fun MiraHome(
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true
                     )
+                    Button(
+                        onClick = onSaveBackendSettings,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Save backend")
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = onSaveBackendSettings) { Text("Save backend") }
                         Button(onClick = onClearBackendSettings) { Text("Disconnect") }
                         Button(onClick = onTestBackend, enabled = backendConfigured) { Text("Test") }
                     }
