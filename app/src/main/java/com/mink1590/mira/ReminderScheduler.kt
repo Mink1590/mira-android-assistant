@@ -25,15 +25,15 @@ object ReminderStore {
             .getString(KEY_PENDING, "[]") ?: "[]"
         return runCatching {
             val array = JSONArray(raw)
-            (0 until array.length()).mapNotNull { index ->
+            ReminderRecordPolicy.retainRecent((0 until array.length()).mapNotNull { index ->
                 val item = array.optJSONObject(index) ?: return@mapNotNull null
                 val id = item.optInt("id", -1)
                 val message = item.optString("message", "")
                 val trigger = item.optLong("triggerAtMillis", -1L)
                 val created = item.optLong("createdAtMillis", trigger)
-                if (id < 0 || message.isBlank() || trigger < 0L) null
-                else ReminderRecord(id, message, trigger, created)
-            }
+                val record = ReminderRecord(id, message, trigger, created)
+                record.takeIf(ReminderRecordPolicy::isValid)
+            })
         }.getOrDefault(emptyList())
     }
 
@@ -41,7 +41,10 @@ object ReminderStore {
         pending(context).maxWithOrNull(compareBy<ReminderRecord> { it.createdAtMillis }.thenBy { it.id })
 
     fun save(context: Context, record: ReminderRecord) {
-        val records = pending(context).filterNot { it.id == record.id } + record
+        require(ReminderRecordPolicy.isValid(record)) { "Invalid reminder record" }
+        val records = ReminderRecordPolicy.retainRecent(
+            pending(context).filterNot { it.id == record.id } + record
+        )
         persist(context, records)
     }
 
@@ -85,6 +88,7 @@ object ReminderScheduler {
     }
 
     fun schedule(context: Context, record: ReminderRecord) {
+        require(ReminderRecordPolicy.isValid(record)) { "Invalid reminder record" }
         val intent = Intent(context, ReminderReceiver::class.java).apply {
             putExtra(ReminderReceiver.EXTRA_MESSAGE, record.message)
             putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, record.id)
