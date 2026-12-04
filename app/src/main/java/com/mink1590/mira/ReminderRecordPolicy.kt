@@ -14,7 +14,11 @@ internal object ReminderRecordPolicy {
     fun retainRecent(records: List<ReminderRecord>): List<ReminderRecord> =
         records.asSequence()
             .filter(::isValid)
+            .groupBy { it.id }
+            .values
+            .mapNotNull { duplicates ->
+                duplicates.maxWithOrNull(compareBy<ReminderRecord> { it.createdAtMillis })
+            }
             .sortedWith(compareBy<ReminderRecord> { it.createdAtMillis }.thenBy { it.id })
-            .toList()
             .takeLast(MAX_PENDING_REMINDERS)
 }
