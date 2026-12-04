@@ -32,17 +32,12 @@ class MiraAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (ScreenContextLifecyclePolicy.shouldClear(
-                eventAvailable = event != null,
-                rootAvailable = false,
-                ownWindow = event?.packageName?.toString() == packageName,
-                interrupted = false
-            ) && event == null
-        ) {
-            ScreenContextStore.clear()
+        if (event == null) {
+            if (ScreenContextLifecyclePolicy.shouldClear(false, false, false, false)) {
+                ScreenContextStore.clear()
+            }
             return
         }
-        if (event == null) return
 
         // Never retain another app's text while Mira itself is in the foreground.
         if (!ScreenWindowPolicy.shouldCapture(event.packageName?.toString(), null, packageName)) {
