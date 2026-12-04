@@ -31,6 +31,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -39,6 +40,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import java.util.Locale
@@ -53,6 +55,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val pendingPhoneNumber = mutableStateOf<String?>(null)
     private val pendingContactName = mutableStateOf<String?>(null)
     private val pendingReminder = mutableStateOf<ReminderRequest?>(null)
+    private val backendUrl = mutableStateOf("")
+    private val backendTokenInput = mutableStateOf("")
+    private val backendConfigured = mutableStateOf(false)
+    private val backendStatus = mutableStateOf("AI backend not configured")
     private var reminderAwaitingPermission: ReminderRequest? = null
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
@@ -104,6 +110,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         speechLanguage.value = getSharedPreferences("mira_settings", MODE_PRIVATE)
             .getString("speech_language", "en-US") ?: "en-US"
         screenAccessEnabled.value = isAccessibilityServiceEnabled()
+        backendUrl.value = getSharedPreferences("mira_settings", MODE_PRIVATE).getString("backend_url", "") ?: ""
+        backendConfigured.value = SecureTokenStore.read(this) != null && backendUrl.value.isNotBlank()
+        backendStatus.value = if (backendConfigured.value) "Backend token saved securely" else "AI backend not configured"
 
         if (SpeechRecognizer.isRecognitionAvailable(this)) {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
@@ -146,7 +155,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     onCancelContactPicker = ::cancelContactPicker,
                     pendingReminder = pendingReminder.value,
                     onConfirmReminder = ::confirmReminder,
-                    onCancelReminder = ::cancelReminder
+                    onCancelReminder = ::cancelReminder,
+                    backendUrl = backendUrl.value,
+                    backendTokenInput = backendTokenInput.value,
+                    backendConfigured = backendConfigured.value,
+                    backendStatus = backendStatus.value,
+                    onBackendUrlChange = { backendUrl.value = it },
+                    onBackendTokenChange = { backendTokenInput.value = it },
+                    onSaveBackendSettings = ::saveBackendSettings,
+                    onClearBackendSettings = ::clearBackendSettings
                 )
             }
         }
@@ -180,6 +197,57 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private fun cancelDialerLaunch() {
         pendingPhoneNumber.value = null
         status.value = "Dial request cancelled"
+    }
+
+    private fun saveBackendSettings() {
+        val candidate = backendUrl.value.trim()
+        val parsed = Uri.parse(candidate)
+        if (!parsed.scheme.equals("https", ignoreCase = true) || parsed.host.isNullOrBlank()) {
+            backendStatus.value = "Enter a valid HTTPS backend URL"
+            return
+        }
+        getSharedPreferences("mira_settings", MODE_PRIVATE).edit()
+            .putString("backend_url", candidate)
+            .apply()
+        if (backendTokenInput.value.isNotBlank()) {
+            SecureTokenStore.save(this, backendTokenInput.value.trim())
+            backendTokenInput.value = ""
+        }
+        backendConfigured.value = SecureTokenStore.read(this) != null
+        backendStatus.value = if (backendConfigured.value) {
+            "Backend settings saved; token encrypted on this device"
+        } else {
+            "Enter a backend token to enable AI replies"
+        }
+    }
+
+    private fun clearBackendSettings() {
+        SecureTokenStore.clear(this)
+        getSharedPreferences("mira_settings", MODE_PRIVATE).edit().remove("backend_url").apply()
+        backendUrl.value = ""
+        backendTokenInput.value = ""
+        backendConfigured.value = false
+        backendStatus.value = "AI backend disconnected"
+    }
+
+    private fun askBackend(message: String) {
+        val url = backendUrl.value.trim()
+        val token = SecureTokenStore.read(this)
+        if (url.isBlank() || token.isNullOrBlank()) {
+            status.value = "AI backend is not configured"
+            speak("My AI service is not connected yet. Configure the HTTPS backend in Mira settings.")
+            return
+        }
+        status.value = "Thinking…"
+        MiraBackendClient.sendMessage(url, token, message) { result ->
+            result.onSuccess { reply ->
+                status.value = "Mira replied"
+                speak(reply)
+            }.onFailure {
+                status.value = "AI service unavailable"
+                speak("I couldn't reach the AI service. Please check the backend connection.")
+            }
+        }
     }
 
     private fun confirmReminder() {
@@ -417,8 +485,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         val requestedApp = CommandParser.appToOpen(spokenText)
 
         if (requestedApp.isNullOrBlank()) {
-            status.value = "Command not supported yet"
-            speak("I heard you. Try saying, open, followed by an app name.")
+            askBackend(spokenText)
             return
         }
 
@@ -526,7 +593,15 @@ private fun MiraHome(
     onCancelContactPicker: () -> Unit,
     pendingReminder: ReminderRequest?,
     onConfirmReminder: () -> Unit,
-    onCancelReminder: () -> Unit
+    onCancelReminder: () -> Unit,
+    backendUrl: String,
+    backendTokenInput: String,
+    backendConfigured: Boolean,
+    backendStatus: String,
+    onBackendUrlChange: (String) -> Unit,
+    onBackendTokenChange: (String) -> Unit,
+    onSaveBackendSettings: () -> Unit,
+    onClearBackendSettings: () -> Unit
 ) {
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(
@@ -593,6 +668,39 @@ private fun MiraHome(
                             Text("Clear captured text")
                         }
                     }
+                }
+            }
+
+            Card(shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("AI backend", style = MaterialTheme.typography.titleMedium)
+                    Text(backendStatus, style = MaterialTheme.typography.bodySmall)
+                    OutlinedTextField(
+                        value = backendUrl,
+                        onValueChange = onBackendUrlChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text("HTTPS backend URL") },
+                        singleLine = true
+                    )
+                    OutlinedTextField(
+                        value = backendTokenInput,
+                        onValueChange = onBackendTokenChange,
+                        modifier = Modifier.fillMaxWidth(),
+                        label = { Text(if (backendConfigured) "Replace backend token (optional)" else "Backend token") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(onClick = onSaveBackendSettings) { Text("Save backend") }
+                        Button(onClick = onClearBackendSettings) { Text("Disconnect") }
+                    }
+                    Text(
+                        "The OpenAI API key stays on your server. Mira stores the backend token encrypted with Android Keystore and requires HTTPS.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
 
