@@ -5,6 +5,8 @@ import android.os.Looper
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
+import java.io.InputStream
+import java.io.ByteArrayOutputStream
 import java.net.URL
 import java.nio.charset.StandardCharsets
 import java.util.concurrent.Executors
@@ -54,7 +56,7 @@ object MiraBackendClient {
                     } else {
                         connection.errorStream
                     }
-                    val responseBody = responseStream?.bufferedReader()?.use { it.readText() }.orEmpty()
+                    val responseBody = responseStream?.use { readBoundedResponse(it) }.orEmpty()
                     val json = JSONObject(responseBody.ifBlank { "{}" })
                     if (statusCode !in 200..299) {
                         throw IOException(json.optString("detail", "Backend request failed ($statusCode)."))
@@ -68,4 +70,22 @@ object MiraBackendClient {
             mainHandler.post { callback(result) }
         }
     }
+}
+
+
+internal fun readBoundedResponse(input: InputStream, maxBytes: Int = 64 * 1024): String {
+    require(maxBytes > 0) { "Response size limit must be positive." }
+    val output = ByteArrayOutputStream()
+    val buffer = ByteArray(4096)
+    var total = 0
+    while (true) {
+        val count = input.read(buffer)
+        if (count < 0) break
+        total += count
+        if (total > maxBytes) {
+            throw IOException("The Mira backend response exceeded the size limit.")
+        }
+        output.write(buffer, 0, count)
+    }
+    return output.toString(StandardCharsets.UTF_8.name())
 }

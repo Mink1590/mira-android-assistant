@@ -4,6 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import java.io.ByteArrayInputStream
+import java.io.IOException
 import org.junit.Test
 
 class CommandParserTest {
@@ -162,6 +165,16 @@ class CommandParserTest {
         assertFalse(BackendUrlValidator.isValid("https://api.example.com?token=secret"))
         assertFalse(BackendUrlValidator.isValid("https://api.example.com#fragment"))
         assertFalse(BackendUrlValidator.isValid("https://api.example.com:70000"))
+    }
+
+    @Test
+    fun backendResponseReaderEnforcesSizeLimit() {
+        val accepted = readBoundedResponse(ByteArrayInputStream("Mira".toByteArray()), 4)
+        assertEquals("Mira", accepted)
+
+        assertThrows(IOException::class.java) {
+            readBoundedResponse(ByteArrayInputStream("Mira!".toByteArray()), 4)
+        }
     }
 
     @Test
