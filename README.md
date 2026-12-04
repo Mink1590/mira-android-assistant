@@ -15,21 +15,21 @@ The initial milestone is a reliable voice-first shell, followed by carefully per
 
 ## Current status
 
-This repository is at the **foundation/scaffold** stage. The current Android app includes a starter UI, microphone permission flow, Android speech recognition, live transcription, text-to-speech responses, and basic voice commands to open installed launcher apps (for example, “open WhatsApp”). General AI command understanding, screen understanding, deeper app automation, and call control are not implemented yet.
+This repository is at the **foundation/scaffold** stage. The current Android app includes a starter UI, microphone permission flow, English/Hindi speech-language selection, Android speech recognition, live transcription, text-to-speech responses, and basic voice commands to open installed launcher apps (for example, “open WhatsApp”). Unit tests cover supported English and Hindi app-launch phrases. General AI command understanding, screen understanding, deeper app automation, and call control are not implemented yet.
 
 The original `121212.pdf` repository file is intentionally preserved.
 
 ## Technical direction
 
 - Kotlin + Jetpack Compose
-- Android SpeechRecognizer and TextToSpeech (planned)
+- Android SpeechRecognizer and TextToSpeech (implemented starter capability)
 - Android AccessibilityService only for user-enabled assistive automation (planned)
 - MediaProjection / on-device OCR where appropriate and consented (planned)
 - OpenAI API through a secure backend; never commit API keys in the Android app (planned)
 
 ## Build
 
-Open this repository in Android Studio with a current stable Android toolchain. The project targets Android SDK 35 and requires JDK 17. Gradle wrapper files will be added once the project build environment is established.
+Open this repository in Android Studio with a current stable Android toolchain. The project targets Android SDK 35 and requires JDK 17. GitHub Actions runs `testDebugUnitTest` and `assembleDebug` on pushes to `main`.
 
 ## Safety and platform constraints
 
