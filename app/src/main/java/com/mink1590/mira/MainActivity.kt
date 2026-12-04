@@ -113,6 +113,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
+        if (activityDestroyed || isFinishing) return@registerForActivityResult
         if (granted) startListening()
         else status.value = "Microphone permission is required for voice input."
     }
@@ -201,6 +202,16 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onResume() {
         super.onResume()
         screenAccessEnabled.value = isAccessibilityServiceEnabled()
+        val microphoneGranted = ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (MicrophonePermissionPolicy.shouldStopActiveSession(microphoneGranted, recognitionInProgress)) {
+            recognitionInProgress = false
+            userRequestedStop = false
+            runCatching { speechRecognizer?.cancel() }
+            status.value = "Microphone permission was revoked. Grant it again before using voice input."
+        }
     }
 
     private fun isAccessibilityServiceEnabled(): Boolean {
