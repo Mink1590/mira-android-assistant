@@ -7,6 +7,7 @@ Mira AI is an Android-first personal voice assistant. The current milestone focu
 - Microphone permission flow and Android SpeechRecognizer.
 - English and Hindi speech input selection, with the selected language saved between launches.
 - Live transcript display and Android TextToSpeech responses.
+- Natural-language questions can use the optional HTTPS backend; screen text is not sent automatically.
 - Voice commands to open installed apps, including common aliases such as YT, WA, Mail, and Google Chrome.
 - Stop-listening, repeat-last-response, and spoken Help commands, plus an on-screen Stop control.
 - Confirmed phone-number dialing: Mira opens the Android dialer only after an in-app confirmation and never places the call.
@@ -22,12 +23,24 @@ Screen reading is off until the user enables Mira's AccessibilityService in Andr
 
 The service currently reads screen content only. It does not tap controls, type, send messages, make calls, or perform financial transactions.
 
+## AI backend setup
+
+A FastAPI backend scaffold is included in the backend folder. It uses the OpenAI Responses API on the server, checks a separate Mira client bearer token, and never places the OpenAI API key in the Android app.
+
+1. Copy backend/.env.example to backend/.env.
+2. Set OPENAI_API_KEY, OPENAI_MODEL, and a long random MIRA_CLIENT_TOKEN on the server.
+3. Run the service with Docker or install backend/requirements.txt and start Uvicorn.
+4. Put the deployed HTTPS base URL and the same MIRA_CLIENT_TOKEN into Mira's AI backend settings.
+5. The app encrypts the client token with Android Keystore. Only ordinary spoken text is sent to the backend; captured screen text is not included automatically.
+
+Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client token private. The backend currently provides conversational text replies only; it cannot execute phone actions.
+
 ## Planned work
 
-1. Secure conversational AI backend (no API keys embedded in the APK).
-2. User-confirmed accessibility actions for supported app workflows.
-3. Read-only financial app screen interpretation before any future transaction-related capability.
-4. Calling workflows using Android-supported dialer and Telecom APIs, with explicit confirmation.
+1. User-confirmed accessibility actions for supported app workflows.
+2. Read-only financial app screen interpretation before any future transaction-related capability.
+3. More complete call and reminder management.
+4. Device testing, reliability work, and release packaging.
 
 ## Technical stack
 
