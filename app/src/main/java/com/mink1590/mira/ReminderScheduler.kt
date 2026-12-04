@@ -72,7 +72,13 @@ object ReminderScheduler {
 
     fun saveAndSchedule(context: Context, record: ReminderRecord) {
         ReminderStore.save(context, record)
-        schedule(context, record)
+        try {
+            schedule(context, record)
+        } catch (exception: Exception) {
+            // Do not leave a reminder in storage when Android rejected its alarm.
+            ReminderStore.remove(context, record.id)
+            throw exception
+        }
     }
 
     fun schedule(context: Context, record: ReminderRecord) {
@@ -128,7 +134,14 @@ object ReminderScheduler {
     }
 
     fun restore(context: Context) {
-        ReminderStore.pending(context).forEach { schedule(context, it) }
+        ReminderStore.pending(context).forEach { record ->
+            try {
+                schedule(context, record)
+            } catch (_: Exception) {
+                // A failed restore must not leave an unserviceable reminder pending forever.
+                ReminderStore.remove(context, record.id)
+            }
+        }
     }
 }
 

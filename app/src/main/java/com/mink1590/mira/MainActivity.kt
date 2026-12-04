@@ -642,18 +642,35 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         return launch.putExtra(EXTRA_APP_LABEL, label)
     }
 
-    override fun onReadyForSpeech(params: Bundle?) { status.value = "Listening — go ahead." }
-    override fun onBeginningOfSpeech() { status.value = "Hearing you…" }
+    override fun onReadyForSpeech(params: Bundle?) {
+        if (activityDestroyed) return
+        status.value = "Listening — go ahead."
+    }
+    override fun onBeginningOfSpeech() {
+        if (activityDestroyed) return
+        status.value = "Hearing you…"
+    }
     override fun onRmsChanged(rmsdB: Float) {}
     override fun onBufferReceived(buffer: ByteArray?) {}
-    override fun onEndOfSpeech() { status.value = "Processing speech…" }
+    override fun onEndOfSpeech() {
+        if (activityDestroyed) return
+        status.value = "Processing speech…"
+    }
     override fun onError(error: Int) {
+        if (activityDestroyed) return
         recognitionInProgress = false
         if (userRequestedStop && error == SpeechRecognizer.ERROR_CLIENT) {
             userRequestedStop = false
             return
         }
         userRequestedStop = false
+        if (error == SpeechRecognizer.ERROR_CLIENT ||
+            error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+        ) {
+            recreateSpeechRecognizer()
+            status.value = "Speech service reset. Tap Start talking to try again."
+            return
+        }
         status.value = when (error) {
             SpeechRecognizer.ERROR_AUDIO -> "Audio recording error. Please try again."
             SpeechRecognizer.ERROR_CLIENT -> "Speech service was interrupted. Please try again."
@@ -665,6 +682,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onResults(results: Bundle?) {
+        if (activityDestroyed) return
         recognitionInProgress = false
         if (userRequestedStop) {
             userRequestedStop = false
@@ -682,12 +700,25 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onPartialResults(partialResults: Bundle?) {
-        if (userRequestedStop) return
+        if (activityDestroyed || userRequestedStop) return
         val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (!partial.isNullOrBlank()) transcript.value = partial
     }
 
     override fun onEvent(eventType: Int, params: Bundle?) {}
+
+    private fun recreateSpeechRecognizer() {
+        if (activityDestroyed || !SpeechRecognizer.isRecognitionAvailable(this)) {
+            speechRecognizer = null
+            return
+        }
+        runCatching { speechRecognizer?.destroy() }
+        speechRecognizer = runCatching {
+            SpeechRecognizer.createSpeechRecognizer(this).also {
+                it.setRecognitionListener(this)
+            }
+        }.getOrNull()
+    }
 
     override fun onDestroy() {
         activityDestroyed = true
