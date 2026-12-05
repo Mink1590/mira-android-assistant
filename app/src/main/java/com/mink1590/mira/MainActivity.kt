@@ -67,6 +67,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val assistantReply = mutableStateOf("No AI reply yet.")
     private val pendingScreenSummary = mutableStateOf<String?>(null)
     private val conversationHistory = mutableListOf<Pair<String, String>>()
+    private var conversationGeneration = 0L
     private var reminderAwaitingPermission: ReminderRequest? = null
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
@@ -318,6 +319,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun clearConversation() {
+        conversationGeneration++
         conversationHistory.clear()
         assistantReply.value = "Conversation cleared."
         status.value = "Conversation cleared"
@@ -328,6 +330,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         rememberInHistory: Boolean = true,
         includeHistory: Boolean = true
     ) {
+        val requestGeneration = conversationGeneration
         val url = backendUrl.value.trim()
         val token = SecureTokenStore.read(this)
         if (url.isBlank() || token.isNullOrBlank()) {
@@ -343,6 +346,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             if (includeHistory) conversationHistory.toList() else emptyList()
         ) { result ->
             if (activityDestroyed || isFinishing || isDestroyed) return@sendMessage
+            // A reply from before Clear conversation must not repopulate cleared history or UI.
+            if (rememberInHistory && requestGeneration != conversationGeneration) return@sendMessage
             result.onSuccess { reply ->
                 if (rememberInHistory) {
                     conversationHistory.add("user" to message)
