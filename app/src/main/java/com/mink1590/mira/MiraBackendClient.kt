@@ -32,6 +32,8 @@ object MiraBackendClient {
                 }
                 val connection = url.openConnection() as HttpsURLConnection
                 try {
+                    // Never forward the bearer token to a redirect target.
+                    connection.instanceFollowRedirects = false
                     connection.requestMethod = "POST"
                     connection.connectTimeout = 15_000
                     connection.readTimeout = 30_000
