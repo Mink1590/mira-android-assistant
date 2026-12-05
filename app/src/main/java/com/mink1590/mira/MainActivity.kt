@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val status = mutableStateOf("Ready")
     private val speechLanguage = mutableStateOf("en-US")
     private val screenAccessEnabled = mutableStateOf(false)
+    private val showScreenAccessDisclosure = mutableStateOf(false)
     private val pendingPhoneNumber = mutableStateOf<String?>(null)
     private val pendingContactName = mutableStateOf<String?>(null)
     private val pendingReminder = mutableStateOf<ReminderRequest?>(null)
@@ -157,7 +158,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                     onStopListening = ::stopListening,
                     screenAccessEnabled = screenAccessEnabled.value,
                     screenText = ScreenContextStore.visibleText.value,
-                    onOpenAccessibilitySettings = ::openAccessibilitySettings,
+                    showScreenAccessDisclosure = showScreenAccessDisclosure.value,
+                    onRequestScreenAccessSettings = ::requestScreenAccessSettings,
+                    onConfirmScreenAccessDisclosure = ::confirmScreenAccessDisclosure,
+                    onCancelScreenAccessDisclosure = ::cancelScreenAccessDisclosure,
                     onClearScreenText = ::clearScreenText,
                     pendingPhoneNumber = pendingPhoneNumber.value,
                     onConfirmDialer = ::confirmDialerLaunch,
@@ -426,6 +430,19 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private fun clearScreenText() {
         ScreenContextStore.clear()
         status.value = "Screen text cleared"
+    }
+
+    private fun requestScreenAccessSettings() {
+        showScreenAccessDisclosure.value = true
+    }
+
+    private fun confirmScreenAccessDisclosure() {
+        showScreenAccessDisclosure.value = false
+        openAccessibilitySettings()
+    }
+
+    private fun cancelScreenAccessDisclosure() {
+        showScreenAccessDisclosure.value = false
     }
 
     private fun openAccessibilitySettings() {
@@ -783,7 +800,10 @@ private fun MiraHome(
     onStopListening: () -> Unit,
     screenAccessEnabled: Boolean,
     screenText: String,
-    onOpenAccessibilitySettings: () -> Unit,
+    showScreenAccessDisclosure: Boolean,
+    onRequestScreenAccessSettings: () -> Unit,
+    onConfirmScreenAccessDisclosure: () -> Unit,
+    onCancelScreenAccessDisclosure: () -> Unit,
     onClearScreenText: () -> Unit,
     pendingPhoneNumber: String?,
     onConfirmDialer: () -> Unit,
@@ -868,7 +888,7 @@ private fun MiraHome(
                         else "Optional: enable Accessibility access to let Mira read visible screen text. You control this permission in Android Settings.",
                         style = MaterialTheme.typography.bodySmall
                     )
-                    Button(onClick = onOpenAccessibilitySettings) {
+                    Button(onClick = onRequestScreenAccessSettings) {
                         Text(if (screenAccessEnabled) "Manage screen access" else "Enable screen access")
                     }
                     if (screenAccessEnabled) {
@@ -936,6 +956,24 @@ private fun MiraHome(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+
+    if (showScreenAccessDisclosure) {
+        AlertDialog(
+            onDismissRequest = onCancelScreenAccessDisclosure,
+            title = { Text("Screen access disclosure") },
+            text = {
+                Text(
+                    "If enabled, Mira's AccessibilityService can read visible text and content descriptions from other apps while it is active. This may include personal, financial, health, or other private information displayed on your screen. Mira uses this content on your device to show or speak the captured text. It is not automatically saved or uploaded. If you request a screen summary and tap Send for summary, the captured text is sent to your configured Mira AI server and processed by its AI provider. Do not share a screen containing information you do not want processed. You can disable screen access anytime in Android Settings."
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = onConfirmScreenAccessDisclosure) { Text("I understand — continue") }
+            },
+            dismissButton = {
+                TextButton(onClick = onCancelScreenAccessDisclosure) { Text("Not now") }
+            }
+        )
     }
 
     if (pendingScreenSummary != null) {
