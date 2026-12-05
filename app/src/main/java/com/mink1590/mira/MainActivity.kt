@@ -964,7 +964,7 @@ private fun MiraHome(
             title = { Text("Screen access disclosure") },
             text = {
                 Text(
-                    "If enabled, Mira's AccessibilityService can read visible text and content descriptions from other apps while it is active. This may include personal, financial, health, or other private information displayed on your screen. Mira uses this content on your device to show or speak the captured text. It is not automatically saved or uploaded. If you request a screen summary and tap Send for summary, the captured text is sent to your configured Mira AI server and processed by its AI provider. Do not share a screen containing information you do not want processed. You can disable screen access anytime in Android Settings."
+                    "Mira requests this optional access so you can ask it to read or summarize visible information in another app without copying it manually. If enabled, Mira's AccessibilityService can read visible text and content descriptions from other apps while it is active. This may include personal, financial, health, or other private information displayed on your screen. Mira uses this content on your device to show or speak the captured text. It is not automatically saved or uploaded. If you request a screen summary and tap Send for summary, the captured text is sent to your configured Mira AI server and processed by its AI provider. Do not share a screen containing information you do not want processed. You can disable screen access anytime in Android Settings."
                 )
             },
             confirmButton = {
