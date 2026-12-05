@@ -18,8 +18,8 @@ class MiraHomeSmokeTest {
         composeRule.onNodeWithText("Talk to Mira").assertIsDisplayed()
         composeRule.onNodeWithText("Screen understanding").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("AI backend").performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Start talking").assertIsDisplayed()
-        composeRule.onNodeWithText("Stop").assertIsDisplayed()
+        composeRule.onNodeWithText("Start talking").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Stop").performScrollTo().assertIsDisplayed()
     }
 
     @Test
