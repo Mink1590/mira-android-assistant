@@ -16,7 +16,15 @@ class ScreenWindowPolicyTest {
     }
 
     @Test
-    fun allowsExternalWindowWhenNeitherPackageIsMira() {
+    fun allowsExternalWindowWhenBothPackagesAreKnownAndNeitherIsMira() {
         assertTrue(ScreenWindowPolicy.shouldCapture("other.app", "other.app", "com.mink1590.mira"))
+    }
+
+    @Test
+    fun rejectsUnknownEventOrRootPackage() {
+        assertFalse(ScreenWindowPolicy.shouldCapture(null, "other.app", "com.mink1590.mira"))
+        assertFalse(ScreenWindowPolicy.shouldCapture("other.app", null, "com.mink1590.mira"))
+        assertFalse(ScreenWindowPolicy.shouldCapture("", "other.app", "com.mink1590.mira"))
+        assertFalse(ScreenWindowPolicy.shouldCapture("other.app", "", "com.mink1590.mira"))
     }
 }
