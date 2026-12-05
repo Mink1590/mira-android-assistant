@@ -582,6 +582,9 @@ class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
         dialerConfirmation.cancel()
         pendingContactName.value = null
         pendingReminder.value = null
+        // A confirmed reminder may still be waiting for Android's notification
+        // permission result. A newer command supersedes that deferred action too.
+        reminderAwaitingPermission = null
         pendingMessageDraft.value = null
         screenSummaryConsent.cancel()
     }
@@ -816,7 +819,6 @@ class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
         discardSpeechRecognizer()
         ttsEngineReady = false
         ttsReady = false
-        speechRecognizer?.destroy()
         textToSpeech?.stop()
         textToSpeech?.shutdown()
         super.onDestroy()
