@@ -183,6 +183,14 @@ class CommandParserTest {
     }
 
     @Test
+    fun screenCaptureRequiresInteractiveUnlockedDevice() {
+        assertTrue(shouldCaptureVisibleScreen(isInteractive = true, isKeyguardLocked = false))
+        assertFalse(shouldCaptureVisibleScreen(isInteractive = false, isKeyguardLocked = false))
+        assertFalse(shouldCaptureVisibleScreen(isInteractive = true, isKeyguardLocked = true))
+        assertFalse(shouldCaptureVisibleScreen(isInteractive = false, isKeyguardLocked = true))
+    }
+
+    @Test
     fun rejectsEmptyAppName() {
         assertNull(CommandParser.appToOpen("Open"))
     }
