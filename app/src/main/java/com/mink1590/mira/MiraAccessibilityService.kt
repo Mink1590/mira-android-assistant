@@ -1,11 +1,16 @@
 package com.mink1590.mira
 
 import android.accessibilityservice.AccessibilityService
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.app.KeyguardManager
 import android.os.PowerManager
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.compose.runtime.mutableStateOf
+import androidx.core.content.ContextCompat
 
 internal fun shouldCaptureVisibleScreen(isInteractive: Boolean, isKeyguardLocked: Boolean): Boolean =
     isInteractive && !isKeyguardLocked
@@ -31,8 +36,27 @@ object ScreenContextStore {
 }
 
 class MiraAccessibilityService : AccessibilityService() {
+    private var screenOffReceiverRegistered = false
+
+    private val screenOffReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == Intent.ACTION_SCREEN_OFF) {
+                ScreenContextStore.clear()
+            }
+        }
+    }
+
     override fun onServiceConnected() {
         super.onServiceConnected()
+        if (!screenOffReceiverRegistered) {
+            ContextCompat.registerReceiver(
+                this,
+                screenOffReceiver,
+                IntentFilter(Intent.ACTION_SCREEN_OFF),
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            screenOffReceiverRegistered = true
+        }
         ScreenContextStore.visibleText.value = "Screen access enabled. Waiting for visible content."
     }
 
@@ -104,14 +128,22 @@ class MiraAccessibilityService : AccessibilityService() {
         }
     }
 
-    override fun onUnbind(intent: android.content.Intent?): Boolean {
+    override fun onUnbind(intent: Intent?): Boolean {
+        unregisterScreenOffReceiver()
         ScreenContextStore.clear()
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
+        unregisterScreenOffReceiver()
         ScreenContextStore.clear()
         super.onDestroy()
+    }
+
+    private fun unregisterScreenOffReceiver() {
+        if (!screenOffReceiverRegistered) return
+        runCatching { unregisterReceiver(screenOffReceiver) }
+        screenOffReceiverRegistered = false
     }
 
     override fun onInterrupt() {
