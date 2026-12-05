@@ -15,7 +15,7 @@ Mira AI is an Android-first personal voice assistant. The current milestone focu
 - WhatsApp drafts can be prepared for a phone number after in-app confirmation; Mira opens WhatsApp with the text prefilled, and the user must review and tap Send. Messages are never sent automatically.
 - Local reminder scheduling supports short English and Hindi requests, with confirmation, cancellation of the most recently scheduled pending reminder, and Android notifications. Multiple reminders are stored independently and restored after device reboot or app replacement. Reminders use inexact alarms.
 - Unit tests for English/Hindi app commands, aliases, and utility commands.
-- Android emulator instrumentation tests verify the home screen, scrollable sections, language selection, and Stop control through Compose UI interactions.
+- Android emulator Compose smoke tests verify the home screen, core assistant sections, language selection, and optional screen-access messaging.
 - Optional Android AccessibilityService for reading visible screen text after the user explicitly enables it in Android Settings.
 - Voice command “read my screen” to speak captured text; “summarize my screen” sends captured text only after explicit confirmation; “clear screen text” clears the in-memory snapshot.
 
@@ -61,7 +61,7 @@ Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client 
 - Android SpeechRecognizer and TextToSpeech
 - Android AccessibilityService with explicit user enablement
 - JUnit unit tests and Compose Android instrumentation tests
-- GitHub Actions runs unit tests, assembles the debug APK, and runs Android emulator UI smoke tests
+- GitHub Actions runs unit tests, assembles the debug APK, runs Android API 35 emulator smoke tests, and uploads the APK and instrumentation results
 
 ## Build
 
