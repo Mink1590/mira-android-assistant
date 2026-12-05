@@ -482,6 +482,16 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         getSharedPreferences("mira_settings", MODE_PRIVATE).edit()
             .putString("speech_language", languageTag)
             .apply()
+
+        if (!ttsReady) {
+            status.value = if (languageTag == "hi-IN") {
+                "हिन्दी चुनी गई; voice is initializing"
+            } else {
+                "English selected; voice is initializing"
+            }
+            return
+        }
+
         val result = textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))
         status.value = if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
             "Speech voice unavailable for $languageTag"
