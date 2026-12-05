@@ -1,4 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="mira_accessibility_description">Mira reads visible screen text only while you enable this service. Screen text stays on this device and is not uploaded.</string>
+    <string name="mira_accessibility_description">Mira can read visible text and content descriptions in other apps while this service is enabled. Screen text is used on-device unless you request a summary and confirm sending it to your configured AI server.</string>
 </resources>
