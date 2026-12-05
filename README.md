@@ -21,7 +21,7 @@ Mira AI is an Android-first personal voice assistant. The current milestone focu
 
 ## Screen access and privacy
 
-Screen reading is off until the user enables Mira's AccessibilityService in Android Settings. The service collects visible text and content descriptions from other apps (not Mira's own window), skips password and editable fields, limits the in-memory snapshot and does not upload or persist screen text automatically. Screen text is shared with the AI backend only after the user requests a summary and confirms the privacy dialog. Open the target app, then return to Mira to review or speak the last captured external-app screen. The user can clear the snapshot in the app or by voice. Android accessibility access can be disabled at any time in Settings.
+Screen reading is off until the user enables Mira's AccessibilityService in Android Settings. The service collects visible text and content descriptions from other apps (not Mira's own window), skips password and editable fields, limits the in-memory snapshot and does not upload or persist screen text automatically. Screen text is shared with the AI backend only after the user requests a summary and confirms the privacy dialog. Open the target app to capture its visible text, then return to Mira to review or speak the latest external-app snapshot. Mira does not capture its own UI; the last external-app snapshot remains in memory for review until it is cleared or the accessibility service is disconnected. The user can clear the snapshot in the app or by voice. Android accessibility access can be disabled at any time in Settings.
 
 The service currently reads screen content only. It does not tap controls, type, send messages, make calls, or perform financial transactions.
 
