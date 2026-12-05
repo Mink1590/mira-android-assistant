@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Rule
 import org.junit.Test
 
@@ -15,8 +16,8 @@ class MiraHomeSmokeTest {
     fun homeScreenShowsCoreAssistantSections() {
         composeRule.onNodeWithText("Mira AI").assertIsDisplayed()
         composeRule.onNodeWithText("Talk to Mira").assertIsDisplayed()
-        composeRule.onNodeWithText("Screen understanding").assertIsDisplayed()
-        composeRule.onNodeWithText("AI backend").assertIsDisplayed()
+        composeRule.onNodeWithText("Screen understanding").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("AI backend").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("Start talking").assertIsDisplayed()
         composeRule.onNodeWithText("Stop").assertIsDisplayed()
     }
@@ -30,7 +31,8 @@ class MiraHomeSmokeTest {
     @Test
     fun screenAccessIsPresentedAsOptional() {
         composeRule.onNodeWithText("Optional: enable Accessibility access to let Mira read visible screen text. You control this permission in Android Settings.")
+            .performScrollTo()
             .assertIsDisplayed()
-        composeRule.onNodeWithText("Enable screen access").assertIsDisplayed()
+        composeRule.onNodeWithText("Enable screen access").performScrollTo().assertIsDisplayed()
     }
 }
