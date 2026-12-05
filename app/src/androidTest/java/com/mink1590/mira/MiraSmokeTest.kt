@@ -63,6 +63,18 @@ class MiraSmokeTest {
     }
 
     @Test
+    fun reminderRestoreReceiverIsNotExportedToOtherApps() {
+        val context = composeRule.activity
+        @Suppress("DEPRECATION")
+        val receiverInfo = context.packageManager.getReceiverInfo(
+            android.content.ComponentName(context, ReminderRestoreReceiver::class.java),
+            android.content.pm.PackageManager.GET_META_DATA
+        )
+
+        assertFalse(receiverInfo.exported)
+    }
+
+    @Test
     fun reminderStoreTracksMultipleRemindersIndependently() {
         val context = composeRule.activity
         val first = ReminderRecord(41001, "first", System.currentTimeMillis() + 60_000L, 1L)
