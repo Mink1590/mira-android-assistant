@@ -25,6 +25,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -964,7 +965,10 @@ private fun MiraHome(
             title = { Text("Screen access disclosure") },
             text = {
                 Text(
-                    "Mira requests this optional access so you can ask it to read or summarize visible information in another app without copying it manually. While enabled, Android notifies Mira when another app's window or visible content changes. Mira then reads visible text and content descriptions from that window and keeps a temporary in-memory snapshot (up to 900 characters). It skips password and editable fields. The snapshot may still contain personal, financial, health, or other private information. Mira uses it on your device to show or speak the captured text. It is not automatically saved or uploaded. If you request a screen summary and tap Send for summary, the captured text is sent to your configured Mira AI server and processed by its AI provider. Do not share a screen containing information you do not want processed. You can disable screen access anytime in Android Settings."
+                    "Mira requests this optional access so you can read or summarize another app's visible information without copying it. While enabled, Android notifies Mira when another app's window or visible content changes. Mira reads visible text and content descriptions into a temporary in-memory snapshot (up to 900 characters), skipping password and editable fields. It may still capture private information. The snapshot is used on-device and is not automatically saved or uploaded. If you request a summary and tap Send for summary, the text is sent to your configured Mira AI server and processed by its AI provider. You can disable access anytime in Android Settings.",
+                    modifier = Modifier
+                        .heightIn(max = 280.dp)
+                        .verticalScroll(rememberScrollState())
                 )
             },
             confirmButton = {
