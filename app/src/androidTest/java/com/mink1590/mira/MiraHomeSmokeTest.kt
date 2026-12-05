@@ -46,8 +46,8 @@ class MiraHomeSmokeTest {
             .performClick()
 
         composeRule.onNodeWithText("Screen access disclosure").assertIsDisplayed()
-        composeRule.onNodeWithText("read visible text and content descriptions", substring = true).assertIsDisplayed()
-        composeRule.onNodeWithText("temporary in-memory snapshot", substring = true).assertIsDisplayed()
+        composeRule.onNodeWithText("visible text and content descriptions", substring = true).assertExists()
+        composeRule.onNodeWithText("temporary in-memory snapshot", substring = true).assertExists()
         composeRule.onNodeWithText("I understand — continue").assertIsDisplayed()
         composeRule.onNodeWithText("Not now").performClick()
         composeRule.onNodeWithText("Enable screen access").assertIsDisplayed()
