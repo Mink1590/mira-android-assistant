@@ -33,6 +33,10 @@ class MiraSmokeTest {
 
     @Test
     fun languageSelectionPersistsAfterActivityRecreation() {
+        composeRule.activity.getSharedPreferences("mira_settings", android.content.Context.MODE_PRIVATE)
+            .edit().putString("speech_language", "en-US").commit()
+        composeRule.activityRule.scenario.recreate()
+
         composeRule.onNodeWithText("हिन्दी").performClick()
         composeRule.onNodeWithText("✓ हिन्दी").assertIsDisplayed()
 
