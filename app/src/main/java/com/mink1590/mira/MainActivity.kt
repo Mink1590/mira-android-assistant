@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
     private var lastSpokenMessage: String? = null
     private var recognitionInProgress = false
     private var speechSessionGeneration = 0L
+    private var backendRequestGeneration = 0L
     private var activityInForeground = false
     @Volatile private var activityDestroyed = false
 
@@ -285,6 +286,7 @@ class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
     }
 
     private fun clearBackendSettings() {
+        backendRequestGeneration++
         SecureTokenStore.clear(this)
         getSharedPreferences("mira_settings", MODE_PRIVATE).edit().remove("backend_url").apply()
         backendUrl.value = ""
@@ -325,8 +327,9 @@ class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
             return
         }
         backendStatus.value = "Testing backend connection…"
+        val requestGeneration = ++backendRequestGeneration
         MiraBackendClient.sendMessage(url, token, "Reply with exactly: Mira backend connected.") { result ->
-            if (activityDestroyed || isFinishing || isDestroyed) return@sendMessage
+            if (!BackendRequestPolicy.acceptsCallback(activityDestroyed || isFinishing || isDestroyed, requestGeneration, backendRequestGeneration)) return@sendMessage
             result.onSuccess {
                 backendStatus.value = "Backend reachable"
                 status.value = "AI backend test successful"
@@ -349,6 +352,7 @@ class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
     }
 
     private fun clearConversation() {
+        backendRequestGeneration++
         conversationHistory.clear()
         assistantReply.value = "Conversation cleared."
         status.value = "Conversation cleared"
@@ -363,8 +367,9 @@ class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
             return
         }
         status.value = "Thinking…"
+        val requestGeneration = ++backendRequestGeneration
         MiraBackendClient.sendMessage(url, token, message, conversationHistory.toList()) { result ->
-            if (activityDestroyed || isFinishing || isDestroyed) return@sendMessage
+            if (!BackendRequestPolicy.acceptsCallback(activityDestroyed || isFinishing || isDestroyed, requestGeneration, backendRequestGeneration)) return@sendMessage
             result.onSuccess { reply ->
                 if (rememberInHistory) {
                     conversationHistory.add("user" to message)
@@ -791,6 +796,7 @@ class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
 
     override fun onDestroy() {
         activityDestroyed = true
+        backendRequestGeneration++
         speechSessionGeneration++
         recognitionInProgress = false
         discardSpeechRecognizer()
