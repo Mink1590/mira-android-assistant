@@ -4,7 +4,6 @@ import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.atomic.AtomicInteger
@@ -97,7 +96,10 @@ object ReminderScheduler {
             context, record.id, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val triggerAt = maxOf(record.triggerAtMillis, System.currentTimeMillis() + 1_000L)
+        val triggerAt = ReminderTriggerPolicy.effectiveTriggerAtMillis(
+            record.triggerAtMillis,
+            System.currentTimeMillis()
+        )
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
     }
