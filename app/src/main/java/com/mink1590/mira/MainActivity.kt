@@ -573,7 +573,21 @@ class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
         }
     }
 
+    /**
+     * A new voice command supersedes any action awaiting confirmation.
+     * This prevents an old dialog from remaining executable while Mira handles
+     * a different command.
+     */
+    private fun clearPendingConfirmations() {
+        dialerConfirmation.cancel()
+        pendingContactName.value = null
+        pendingReminder.value = null
+        pendingMessageDraft.value = null
+        screenSummaryConsent.cancel()
+    }
+
     private fun handleCommand(spokenText: String) {
+        clearPendingConfirmations()
         if (CommandParser.isSummarizeScreenCommand(spokenText)) {
             if (!screenAccessEnabled.value) {
                 status.value = "Screen access is disabled"
