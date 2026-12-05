@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val screenSummaryConsent = ScreenSummaryConsent()
     private val conversationHistory = mutableListOf<Pair<String, String>>()
     private var reminderAwaitingPermission: ReminderRequest? = null
+    private var ttsEngineReady = false
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
     private var userRequestedStop = false
@@ -144,15 +145,17 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
         textToSpeech = TextToSpeech(this) { result ->
             if (!TextToSpeechPolicy.acceptsInitialization(activityDestroyed, result)) {
+                ttsEngineReady = false
                 ttsReady = false
                 if (!activityDestroyed) status.value = "Text-to-speech is unavailable on this device."
                 return@TextToSpeech
             }
-            ttsReady = true
+            ttsEngineReady = true
             val languageResult = runCatching {
                 textToSpeech?.setLanguage(Locale.forLanguageTag(speechLanguage.value))
             }.getOrNull()
-            if (!TextToSpeechPolicy.isLanguageSupported(languageResult)) {
+            ttsReady = TextToSpeechPolicy.isLanguageSupported(languageResult)
+            if (!ttsReady) {
                 status.value = "The selected text-to-speech language is unavailable."
                 return@TextToSpeech
             }
@@ -520,14 +523,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         getSharedPreferences("mira_settings", MODE_PRIVATE).edit()
             .putString("speech_language", languageTag)
             .apply()
-        if (!ttsReady) {
+        if (!ttsEngineReady) {
             status.value = "Language saved. Speech output is still initializing."
             return
         }
         val result = runCatching {
             textToSpeech?.setLanguage(Locale.forLanguageTag(languageTag))
         }.getOrNull()
-        status.value = if (!TextToSpeechPolicy.isLanguageSupported(result)) {
+        ttsReady = TextToSpeechPolicy.isLanguageSupported(result)
+        status.value = if (!ttsReady) {
             "Speech voice unavailable for $languageTag"
         } else {
             if (languageTag == "hi-IN") "हिन्दी चुनी गई" else "English selected"
@@ -792,6 +796,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onDestroy() {
         activityDestroyed = true
         recognitionInProgress = false
+        ttsEngineReady = false
         ttsReady = false
         speechRecognizer?.destroy()
         textToSpeech?.stop()
