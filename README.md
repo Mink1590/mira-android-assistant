@@ -48,12 +48,17 @@ Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client 
 7. Set multiple one-minute reminders, test that “cancel reminder” cancels only the most recently scheduled one, and verify remaining reminders are restored after reboot and when Mira is next opened.
 8. Configure the HTTPS backend URL and client token, tap Test, ask a question, and clear the conversation.
 
-## Planned work
+## Next engineering priorities
 
-1. User-confirmed accessibility actions for supported app workflows.
-2. Read-only financial app screen interpretation before any future transaction-related capability.
-3. More complete call and reminder management.
-4. Device testing, reliability work, and release packaging.
+1. Validate voice recognition, Hindi/English switching, and TextToSpeech on the owner's physical Android device.
+2. Validate reminder delivery, cancellation, reboot restoration, and notification-permission behavior on the physical device.
+3. Validate the optional screen-reading disclosure, enable/disable flow, screen-off clearing, and explicit summary confirmation on the physical device.
+4. Continue reliability work for speech-recognition lifecycle errors, backend failures, and Android-version differences; add regression tests for each verified issue.
+5. Keep accessibility strictly read-only. Do not add automated tapping, typing, app navigation, message sending, calling, purchases, or financial transactions through AccessibilityService.
+
+## Distribution scope
+
+Mira is being developed for private personal use and sideloaded installation on the owner's Android device. The debug APK published by the private development workflow is for testing; public app-store submission and release marketing are out of scope.
 
 ## Technical stack
 
