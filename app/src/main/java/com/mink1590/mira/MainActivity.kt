@@ -318,7 +318,11 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         status.value = "Conversation cleared"
     }
 
-    private fun askBackend(\n        message: String,\n        rememberInHistory: Boolean = true,\n        includeHistory: Boolean = true\n    ) {
+    private fun askBackend(
+        message: String,
+        rememberInHistory: Boolean = true,
+        includeHistory: Boolean = true
+    ) {
         val url = backendUrl.value.trim()
         val token = SecureTokenStore.read(this)
         if (url.isBlank() || token.isNullOrBlank()) {
@@ -327,7 +331,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             return
         }
         status.value = "Thinking…"
-        MiraBackendClient.sendMessage(\n            url,\n            token,\n            message,\n            if (includeHistory) conversationHistory.toList() else emptyList()\n        ) { result ->
+        MiraBackendClient.sendMessage(
+            url,
+            token,
+            message,
+            if (includeHistory) conversationHistory.toList() else emptyList()
+        ) { result ->
             if (activityDestroyed || isFinishing || isDestroyed) return@sendMessage
             result.onSuccess { reply ->
                 if (rememberInHistory) {
