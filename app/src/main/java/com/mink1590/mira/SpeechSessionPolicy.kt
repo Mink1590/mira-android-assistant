@@ -1,16 +1,10 @@
 package com.mink1590.mira
 
-/** Filters late SpeechRecognizer callbacks after a session has ended or the activity is gone. */
+/** Rejects callbacks unless they belong to the currently active recognizer session. */
 internal object SpeechSessionPolicy {
-    fun acceptsActiveCallback(
+    fun acceptsCallback(
         activityDestroyed: Boolean,
-        recognitionInProgress: Boolean,
-        userRequestedStop: Boolean
-    ): Boolean = !activityDestroyed && recognitionInProgress && !userRequestedStop
-
-    fun acceptsTerminalCallback(
-        activityDestroyed: Boolean,
-        recognitionInProgress: Boolean,
-        userRequestedStop: Boolean
-    ): Boolean = !activityDestroyed && (recognitionInProgress || userRequestedStop)
+        callbackGeneration: Long,
+        activeGeneration: Long
+    ): Boolean = !activityDestroyed && callbackGeneration == activeGeneration
 }

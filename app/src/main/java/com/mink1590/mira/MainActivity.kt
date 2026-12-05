@@ -11,7 +11,6 @@ import android.content.ComponentName
 import android.provider.Settings
 import android.content.pm.PackageManager
 import android.os.Bundle
-import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
@@ -50,7 +49,7 @@ import java.util.Locale
 private const val STATE_REMINDER_PERMISSION_DELAY = "reminder_permission_delay"
 private const val STATE_REMINDER_PERMISSION_MESSAGE = "reminder_permission_message"
 
-class MainActivity : ComponentActivity(), RecognitionListener {
+class MainActivity : ComponentActivity(), SpeechSessionCallbacks {
     private var speechRecognizer: SpeechRecognizer? = null
     private var textToSpeech: TextToSpeech? = null
     private val transcript = mutableStateOf("Nothing heard yet.")
@@ -72,8 +71,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private var ttsEngineReady = false
     private var ttsReady = false
     private var lastSpokenMessage: String? = null
-    private var userRequestedStop = false
     private var recognitionInProgress = false
+    private var speechSessionGeneration = 0L
     private var activityInForeground = false
     @Volatile private var activityDestroyed = false
 
@@ -135,11 +134,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         backendConfigured.value = SecureTokenStore.read(this) != null && backendUrl.value.isNotBlank()
         backendStatus.value = if (backendConfigured.value) "Backend token saved securely" else "AI backend not configured"
 
-        if (SpeechRecognizer.isRecognitionAvailable(this)) {
-            speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this).also {
-                it.setRecognitionListener(this)
-            }
-        } else {
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
             status.value = "Speech recognition is not available on this device."
         }
 
@@ -214,9 +209,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onStop() {
         activityInForeground = false
         if (SpeechLifecyclePolicy.shouldCancelCapture(activityStopped = true, recognitionInProgress)) {
-            userRequestedStop = true
+            speechSessionGeneration++
             recognitionInProgress = false
-            runCatching { speechRecognizer?.cancel() }
+            discardSpeechRecognizer()
             status.value = "Voice input paused because Mira left the foreground."
         }
         runCatching { textToSpeech?.stop() }
@@ -231,9 +226,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             Manifest.permission.RECORD_AUDIO
         ) == PackageManager.PERMISSION_GRANTED
         if (MicrophonePermissionPolicy.shouldStopActiveSession(microphoneGranted, recognitionInProgress)) {
+            speechSessionGeneration++
             recognitionInProgress = false
-            userRequestedStop = false
-            runCatching { speechRecognizer?.cancel() }
+            discardSpeechRecognizer()
             status.value = "Microphone permission was revoked. Grant it again before using voice input."
         }
     }
@@ -475,9 +470,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun stopListening() {
-        userRequestedStop = true
+        speechSessionGeneration++
         recognitionInProgress = false
-        speechRecognizer?.cancel()
+        discardSpeechRecognizer()
         status.value = "Stopped listening"
     }
 
@@ -486,17 +481,32 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             status.value = "Open Mira before starting voice input."
             return
         }
-        val recognizer = speechRecognizer
-        if (recognizer == null) {
-            status.value = "Speech recognition is unavailable."
-            return
-        }
         if (recognitionInProgress) {
             status.value = "Already listening. Say Stop before starting again."
             return
         }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            status.value = "Speech recognition is unavailable."
+            return
+        }
 
-        userRequestedStop = false
+        val generation = ++speechSessionGeneration
+        val recognizer = try {
+            SpeechRecognizer.createSpeechRecognizer(this).also {
+                it.setRecognitionListener(
+                    SpeechSessionListener(
+                        callbackGeneration = generation,
+                        currentGeneration = { speechSessionGeneration },
+                        activityDestroyed = { activityDestroyed },
+                        callbacks = this
+                    )
+                )
+            }
+        } catch (exception: Exception) {
+            status.value = "Couldn't initialize speech recognition. Please try again."
+            return
+        }
+        speechRecognizer = recognizer
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, speechLanguage.value)
@@ -509,15 +519,19 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         try {
             recognizer.startListening(intent)
         } catch (exception: SecurityException) {
+            speechSessionGeneration++
             recognitionInProgress = false
+            discardSpeechRecognizer()
             status.value = "Microphone permission is missing. Please grant it and try again."
         } catch (exception: IllegalStateException) {
+            speechSessionGeneration++
             recognitionInProgress = false
-            recreateSpeechRecognizer()
+            discardSpeechRecognizer()
             status.value = "Speech service reset. Tap Start talking to try again."
         } catch (exception: Exception) {
+            speechSessionGeneration++
             recognitionInProgress = false
-            recreateSpeechRecognizer()
+            discardSpeechRecognizer()
             status.value = "Couldn't start speech recognition. Tap Start talking to try again."
         }
     }
@@ -719,45 +733,32 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onReadyForSpeech(params: Bundle?) {
-        if (!SpeechSessionPolicy.acceptsActiveCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
         status.value = "Listening — go ahead."
     }
+
     override fun onBeginningOfSpeech() {
-        if (!SpeechSessionPolicy.acceptsActiveCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
         status.value = "Hearing you…"
     }
-    override fun onRmsChanged(rmsdB: Float) {}
-    override fun onBufferReceived(buffer: ByteArray?) {}
+
     override fun onEndOfSpeech() {
-        if (!SpeechSessionPolicy.acceptsActiveCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
         status.value = "Processing speech…"
     }
+
     override fun onError(error: Int) {
-        if (!SpeechSessionPolicy.acceptsTerminalCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
+        speechSessionGeneration++
         recognitionInProgress = false
-        if (userRequestedStop && error == SpeechRecognizer.ERROR_CLIENT) {
-            userRequestedStop = false
-            return
+        discardSpeechRecognizer()
+        status.value = if (SpeechErrorPolicy.shouldRecreateRecognizer(error)) {
+            "Speech service reset. Tap Start talking to try again."
+        } else {
+            SpeechErrorPolicy.userMessage(error)
         }
-        userRequestedStop = false
-        if (SpeechErrorPolicy.shouldRecreateRecognizer(error)) {
-            recreateSpeechRecognizer()
-            status.value = "Speech service reset. Tap Start talking to try again."
-            return
-        }
-        status.value = SpeechErrorPolicy.userMessage(error)
     }
 
     override fun onResults(results: Bundle?) {
-        if (activityDestroyed) return
-        if (userRequestedStop) {
-            recognitionInProgress = false
-            userRequestedStop = false
-            status.value = "Stopped listening"
-            return
-        }
-        if (!recognitionInProgress) return
+        speechSessionGeneration++
         recognitionInProgress = false
+        discardSpeechRecognizer()
         val words = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (words.isNullOrBlank()) {
             transcript.value = "I didn't catch that. Please try again."
@@ -769,24 +770,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     override fun onPartialResults(partialResults: Bundle?) {
-        if (!SpeechSessionPolicy.acceptsActiveCallback(activityDestroyed, recognitionInProgress, userRequestedStop)) return
         val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()
         if (!partial.isNullOrBlank()) transcript.value = partial
     }
 
-    override fun onEvent(eventType: Int, params: Bundle?) {}
-
-    private fun recreateSpeechRecognizer() {
-        if (activityDestroyed || !SpeechRecognizer.isRecognitionAvailable(this)) {
-            speechRecognizer = null
-            return
-        }
-        runCatching { speechRecognizer?.destroy() }
-        speechRecognizer = runCatching {
-            SpeechRecognizer.createSpeechRecognizer(this).also {
-                it.setRecognitionListener(this)
-            }
-        }.getOrNull()
+    private fun discardSpeechRecognizer() {
+        val recognizer = speechRecognizer
+        speechRecognizer = null
+        runCatching { recognizer?.cancel() }
+        runCatching { recognizer?.destroy() }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -799,7 +791,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     override fun onDestroy() {
         activityDestroyed = true
+        speechSessionGeneration++
         recognitionInProgress = false
+        discardSpeechRecognizer()
         ttsEngineReady = false
         ttsReady = false
         speechRecognizer?.destroy()
