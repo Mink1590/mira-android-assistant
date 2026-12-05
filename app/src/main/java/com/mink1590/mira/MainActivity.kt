@@ -482,6 +482,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun startListening() {
+        if (!SpeechLifecyclePolicy.canStartCapture(activityDestroyed, activityInForeground)) {
+            status.value = "Open Mira before starting voice input."
+            return
+        }
         val recognizer = speechRecognizer
         if (recognizer == null) {
             status.value = "Speech recognition is unavailable."
