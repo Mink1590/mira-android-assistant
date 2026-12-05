@@ -59,7 +59,7 @@ class MiraAccessibilityService : AccessibilityService() {
             collectVisibleText(root, lines, 0)
             ScreenContextStore.visibleText.value = lines.distinct()
                 .take(MAX_LINES)
-                .joinToString("\\n")
+                .joinToString("\n")
                 .take(MAX_CHARS)
                 .ifBlank { "No readable screen text found." }
         } finally {
