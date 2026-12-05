@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException
 
-from main import ChatMessage, ChatRequest, chat, valid_client_token
+from main import ChatMessage, ChatRequest, chat, health, valid_client_token
 
 
 class TokenValidationTests(unittest.TestCase):
@@ -26,6 +26,32 @@ class TokenValidationTests(unittest.TestCase):
     def test_chat_history_rejects_unknown_roles(self):
         with self.assertRaises(ValueError):
             ChatMessage(role="system", content="not allowed")
+
+    def test_chat_history_accepts_maximum_of_twelve_turn_messages(self):
+        history = [
+            ChatMessage(role="user" if index % 2 == 0 else "assistant", content=f"message {index}")
+            for index in range(12)
+        ]
+        self.assertEqual(12, len(ChatRequest(message="latest", history=history).history))
+
+    def test_chat_history_rejects_more_than_twelve_messages(self):
+        history = [
+            ChatMessage(role="user" if index % 2 == 0 else "assistant", content=f"message {index}")
+            for index in range(13)
+        ]
+        with self.assertRaises(ValueError):
+            ChatRequest(message="latest", history=history)
+
+    def test_chat_request_rejects_oversized_message(self):
+        with self.assertRaises(ValueError):
+            ChatRequest(message="x" * 4001)
+
+    def test_chat_message_rejects_oversized_history_content(self):
+        with self.assertRaises(ValueError):
+            ChatMessage(role="user", content="x" * 4001)
+
+    def test_health_endpoint_returns_ok(self):
+        self.assertEqual({"status": "ok"}, health())
 
     def test_rejects_missing_tokens(self):
         self.assertFalse(valid_client_token(None, "expected"))

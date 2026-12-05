@@ -19,9 +19,14 @@ class ReminderReceiver : BroadcastReceiver() {
         ReminderStore.remove(context, notificationId)
         ReminderScheduler.removeLegacyId(context, notificationId)
 
-        if (Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
+        val notificationPermissionGranted =
+            Build.VERSION.SDK_INT < 33 ||
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        if (!ReminderNotificationPolicy.shouldPostNotification(
+                Build.VERSION.SDK_INT,
+                notificationPermissionGranted
+            )
         ) return
 
         val manager = context.getSystemService(NotificationManager::class.java)
