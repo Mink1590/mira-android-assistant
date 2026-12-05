@@ -1,6 +1,5 @@
 package com.mink1590.mira
 
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -49,7 +48,7 @@ class MiraHomeSmokeTest {
         composeRule.onNodeWithText("Screen access disclosure").assertIsDisplayed()
         composeRule.onNodeWithText("I understand — continue").assertIsDisplayed()
         composeRule.onNodeWithText("Not now").performClick()
-        composeRule.onNodeWithText("Screen access disclosure").assertDoesNotExist()
+        composeRule.onNodeWithText("Enable screen access").assertIsDisplayed()
     }
 
 }
