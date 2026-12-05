@@ -34,11 +34,9 @@ class MiraAccessibilityService : AccessibilityService() {
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
 
-        // Never retain another app's text while Mira itself is in the foreground.
-        if (event.packageName?.toString() == packageName) {
-            ScreenContextStore.clear()
-            return
-        }
+        // Do not capture Mira's own UI, but preserve the latest external-app
+        // snapshot so the user can return to Mira and review or summarize it.
+        if (event.packageName?.toString() == packageName) return
 
         val root = rootInActiveWindow
         if (root == null) {
@@ -50,10 +48,7 @@ class MiraAccessibilityService : AccessibilityService() {
         try {
             // A window transition can briefly expose a root belonging to Mira
             // even when the event originated from another package.
-            if (root.packageName?.toString() == packageName) {
-                ScreenContextStore.clear()
-                return
-            }
+            if (root.packageName?.toString() == packageName) return
 
             val lines = mutableListOf<String>()
             collectVisibleText(root, lines, 0)
