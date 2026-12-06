@@ -192,9 +192,14 @@ class MiraSmokeTest {
             putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, id)
         }
 
+        val notificationsAllowed = android.os.Build.VERSION.SDK_INT < 33 ||
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
+                android.content.pm.PackageManager.PERMISSION_GRANTED
+
         ReminderReceiver().onReceive(context, intent)
 
-        assertFalse(ReminderStore.pending(context).any { it.id == id })
+        // With permission denied, retain the reminder so Mira can surface it as overdue.
+        assertEquals(!notificationsAllowed, ReminderStore.pending(context).any { it.id == id })
         ReminderStore.clear(context)
     }
 
