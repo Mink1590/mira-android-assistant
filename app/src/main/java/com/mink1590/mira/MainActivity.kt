@@ -201,14 +201,13 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         super.onResume()
         screenAccessEnabled.value = isAccessibilityServiceEnabled()
         ReminderScheduler.restore(this)
-        val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
-            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val notificationsAllowed = ReminderNotificationAccess.isAllowed(this)
         val overdue = ReminderStore.pending(this).filter { it.triggerAtMillis <= System.currentTimeMillis() }
         if (!notificationsAllowed && overdue.isNotEmpty()) {
             status.value = if (overdue.size == 1) {
-                "A reminder is overdue: ${overdue.first().message}. Enable notifications to receive it."
+                "A reminder is overdue: ${overdue.first().message}. Enable Mira notifications in Android Settings."
             } else {
-                "${overdue.size} reminders are overdue. Enable notifications to receive them."
+                "${overdue.size} reminders are overdue. Enable Mira notifications in Android Settings."
             }
         }
     }
@@ -410,14 +409,13 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         )
         try {
             ReminderScheduler.saveAndSchedule(this, record)
-            val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
-                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            val notificationsAllowed = ReminderNotificationAccess.isAllowed(this)
             if (notificationsAllowed) {
                 status.value = "Reminder set for ${reminder.delayMinutes} minutes"
                 speak("Reminder set. I'll remind you in ${reminder.delayMinutes} minutes to ${reminder.message}.")
             } else {
-                status.value = "Reminder saved, but notifications are blocked. Enable notifications in Android Settings."
-                speak("Your reminder is saved, but notifications are blocked. Please enable notifications in Android Settings.")
+                status.value = "Reminder saved, but Mira notifications are blocked. Enable them in Android Settings."
+                speak("Your reminder is saved, but Mira notifications are blocked. Please enable them in Android Settings.")
             }
         } catch (exception: Exception) {
             status.value = "Couldn't schedule this reminder. Please try again."
