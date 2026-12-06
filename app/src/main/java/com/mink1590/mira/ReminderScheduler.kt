@@ -137,12 +137,10 @@ object ReminderScheduler {
     }
 
     fun restore(context: Context) {
-        val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
-            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) ==
-                android.content.pm.PackageManager.PERMISSION_GRANTED
+        val notificationsAllowed = ReminderNotificationAccess.isAllowed(context)
         ReminderStore.pending(context).forEach { record ->
-            // A due reminder cannot be delivered without notification permission.
-            // Keep it stored for the app to surface as overdue instead of repeatedly firing an alarm.
+            // A due reminder cannot be delivered while app notifications or its channel are blocked.
+            // Keep it stored for Mira to surface as overdue instead of repeatedly firing an alarm.
             if (!notificationsAllowed && record.triggerAtMillis <= System.currentTimeMillis()) return@forEach
             // Keep persisted records if a transient platform error prevents restoration.
             // The next app launch or boot broadcast can retry scheduling.
