@@ -106,8 +106,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     ) { granted ->
         val reminder = reminderAwaitingPermission
         reminderAwaitingPermission = null
-        if (granted && reminder != null) scheduleReminder(reminder)
-        else if (reminder != null) status.value = "Notification permission is required for reminders."
+        // Preserve the confirmed reminder even when permission is denied. The alarm
+        // remains stored and Mira can surface it as overdue until notifications return.
+        if (reminder != null) scheduleReminder(reminder)
     }
 
     private val microphonePermission = registerForActivityResult(
@@ -409,8 +410,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         )
         try {
             ReminderScheduler.saveAndSchedule(this, record)
-            status.value = "Reminder set for ${reminder.delayMinutes} minutes"
-            speak("Reminder set. I'll remind you in ${reminder.delayMinutes} minutes to ${reminder.message}.")
+            val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+            if (notificationsAllowed) {
+                status.value = "Reminder set for ${reminder.delayMinutes} minutes"
+                speak("Reminder set. I'll remind you in ${reminder.delayMinutes} minutes to ${reminder.message}.")
+            } else {
+                status.value = "Reminder saved, but notifications are blocked. Enable notifications in Android Settings."
+                speak("Your reminder is saved, but notifications are blocked. Please enable notifications in Android Settings.")
+            }
         } catch (exception: Exception) {
             status.value = "Couldn't schedule this reminder. Please try again."
             speak("I couldn't schedule that reminder. Please try again.")
