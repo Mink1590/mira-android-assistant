@@ -11,6 +11,23 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 
+object ReminderNotificationAccess {
+    fun isAllowed(context: Context): Boolean {
+        if (!ReminderNotificationAccess.isAllowed(context)) return false
+
+        val manager = context.getSystemService(NotificationManager::class.java)
+        if (!manager.areNotificationsEnabled()) return false
+
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = manager.getNotificationChannel(ReminderReceiver.CHANNEL_ID)
+            if (channel != null && channel.importance == NotificationManager.IMPORTANCE_NONE) {
+                return false
+            }
+        }
+        return true
+    }
+}
+
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val message = intent.getStringExtra(EXTRA_MESSAGE) ?: "You asked Mira to remind you."
@@ -59,6 +76,6 @@ class ReminderReceiver : BroadcastReceiver() {
     companion object {
         const val EXTRA_MESSAGE = "com.mink1590.mira.REMINDER_MESSAGE"
         const val EXTRA_NOTIFICATION_ID = "com.mink1590.mira.REMINDER_ID"
-        private const val CHANNEL_ID = "mira_reminders"
+        const val CHANNEL_ID = "mira_reminders"
     }
 }
