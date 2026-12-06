@@ -199,6 +199,17 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onResume() {
         super.onResume()
         screenAccessEnabled.value = isAccessibilityServiceEnabled()
+        ReminderScheduler.restore(this)
+        val notificationsAllowed = Build.VERSION.SDK_INT < 33 ||
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+        val overdue = ReminderStore.pending(this).filter { it.triggerAtMillis <= System.currentTimeMillis() }
+        if (!notificationsAllowed && overdue.isNotEmpty()) {
+            status.value = if (overdue.size == 1) {
+                "A reminder is overdue: ${overdue.first().message}. Enable notifications to receive it."
+            } else {
+                "${overdue.size} reminders are overdue. Enable notifications to receive them."
+            }
+        }
     }
 
     override fun onStop() {
