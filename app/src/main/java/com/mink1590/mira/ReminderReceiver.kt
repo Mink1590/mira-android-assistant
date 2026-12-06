@@ -15,14 +15,15 @@ class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val message = intent.getStringExtra(EXTRA_MESSAGE) ?: "You asked Mira to remind you."
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 1001)
-        // Consume the one-shot reminder even if notification permission is denied.
-        ReminderStore.remove(context, notificationId)
-        ReminderScheduler.removeLegacyId(context, notificationId)
-
+        // Keep the reminder persisted if permission was revoked after it was scheduled.
+        // Mira will surface it as overdue when opened; restore() can deliver it if permission returns.
         if (Build.VERSION.SDK_INT >= 33 &&
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) return
+
+        ReminderStore.remove(context, notificationId)
+        ReminderScheduler.removeLegacyId(context, notificationId)
 
         val manager = context.getSystemService(NotificationManager::class.java)
 
