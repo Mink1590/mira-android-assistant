@@ -244,4 +244,20 @@ class MiraSmokeTest {
         SecureTokenStore.clear(context)
         assertNull(SecureTokenStore.read(context))
     }
+    @Test
+    fun reminderNotificationAccessDetectsBlockedChannel() {
+        val context = composeRule.activity
+        val manager = context.getSystemService(android.app.NotificationManager::class.java)
+        manager.createNotificationChannel(
+            android.app.NotificationChannel(
+                ReminderReceiver.CHANNEL_ID,
+                "Mira reminders test",
+                android.app.NotificationManager.IMPORTANCE_NONE
+            )
+        )
+
+        assertFalse(ReminderNotificationAccess.isAllowed(context))
+        manager.deleteNotificationChannel(ReminderReceiver.CHANNEL_ID)
+    }
+
 }
