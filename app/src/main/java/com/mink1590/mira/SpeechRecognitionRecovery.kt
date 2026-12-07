@@ -34,3 +34,12 @@ internal fun runSpeechCleanupSafely(cleanup: () -> Unit): Boolean = try {
 } catch (_: Exception) {
     false
 }
+
+/**
+ * Re-attempt recognizer creation when a previous platform-service recovery
+ * left no recognizer instance available.
+ */
+internal fun <T : Any> recoverMissingSpeechRecognizer(
+    current: T?,
+    recreate: () -> T?
+): T? = current ?: recreate()

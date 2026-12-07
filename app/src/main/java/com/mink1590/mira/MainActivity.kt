@@ -547,9 +547,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun startListening() {
-        val recognizer = speechRecognizer
+        val recognizer = recoverMissingSpeechRecognizer(speechRecognizer) {
+            recreateSpeechRecognizer()
+            speechRecognizer
+        }
         if (recognizer == null) {
-            status.value = "Speech recognition is unavailable."
+            status.value = "Speech recognition is unavailable. Check that a speech recognition service is installed."
             return
         }
         if (recognitionInProgress) {

@@ -305,6 +305,25 @@ class CommandParserTest {
     }
 
     @Test
+    fun speechRecognizerIsRecreatedOnlyWhenMissing() {
+        val existing = Any()
+        var recreateCalls = 0
+        val retained = recoverMissingSpeechRecognizer(existing) {
+            recreateCalls++
+            Any()
+        }
+        assertTrue(existing === retained)
+        assertEquals(0, recreateCalls)
+
+        val restored = recoverMissingSpeechRecognizer<Any>(null) {
+            recreateCalls++
+            existing
+        }
+        assertTrue(existing === restored)
+        assertEquals(1, recreateCalls)
+    }
+
+    @Test
     fun speechRecognizerCancellationHandlesUnavailableEngineSafely() {
         var called = false
         assertTrue(cancelSpeechRecognizerSafely { called = true })
