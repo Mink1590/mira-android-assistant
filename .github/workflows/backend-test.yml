@@ -12,6 +12,9 @@ on:
       - "backend/**"
       - ".github/workflows/backend-test.yml"
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -25,3 +28,30 @@ jobs:
           python-version: "3.12"
       - run: pip install -r requirements.txt
       - run: python -m unittest
+
+  container:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build backend image
+        run: docker build --tag mira-backend:test backend
+      - name: Verify container runs as non-root
+        run: |
+          test "$(docker run --rm --entrypoint id mira-backend:test -u)" = "10001"
+      - name: Verify health endpoint
+        run: |
+          docker run --detach --name mira-backend --publish 8080:8080 \
+            --env MIRA_CLIENT_TOKEN=ci-test-token \
+            --env OPENAI_API_KEY=ci-placeholder-key \
+            --env OPENAI_MODEL=ci-placeholder-model \
+            mira-backend:test
+          trap 'docker rm --force mira-backend >/dev/null 2>&1 || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8080/health; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Backend health endpoint did not become ready" >&2
+          docker logs mira-backend
+          exit 1
