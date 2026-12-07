@@ -217,11 +217,22 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     }
 
     private fun openNotificationSettings() {
-        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        val notificationIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
             putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
         }
-        runCatching { startActivity(intent) }.onFailure {
-            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+        val appDetailsIntent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:$packageName")
+        )
+        status.value = when (
+            launchWithFallback(
+                primary = { startActivity(notificationIntent) },
+                fallback = { startActivity(appDetailsIntent) }
+            )
+        ) {
+            LaunchFallbackResult.PRIMARY -> "Notification settings opened."
+            LaunchFallbackResult.FALLBACK -> "Mira app details opened. Choose Notifications to enable reminders."
+            LaunchFallbackResult.FAILED -> "Couldn't open Android Settings. Go to Settings > Apps > Mira > Notifications manually."
         }
     }
 
