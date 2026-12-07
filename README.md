@@ -31,8 +31,8 @@ A FastAPI backend scaffold is included in the backend folder. It uses the OpenAI
 
 1. Copy backend/.env.example to backend/.env.
 2. Set OPENAI_API_KEY and OPENAI_MODEL. Generate MIRA_CLIENT_TOKEN with `python -c "import secrets; print(secrets.token_urlsafe(48))"` and set it on the server.
-3. Build and run with `docker build -t mira-backend backend` and `docker run --env-file backend/.env -p 8080:8080 mira-backend`, or install backend/requirements.txt and start Uvicorn.
-4. Put the deployed HTTPS base URL and the same MIRA_CLIENT_TOKEN into Mira's AI backend settings, then tap Test.
+3. Build and run with `docker build -t mira-backend backend` and `docker run --env-file backend/.env -p 8080:8080 mira-backend`, or install backend/requirements.txt and start Uvicorn. The Docker image runs as the unprivileged `appuser` (UID 10001), exposes `/health` for container health checks, and does not require root at runtime.
+4. Verify the service health with `curl https://YOUR_BACKEND_HOST/health`; it should return `{"status":"ok"}`. Put the deployed HTTPS base URL and the same MIRA_CLIENT_TOKEN into Mira's AI backend settings, then tap Test.
 5. The app encrypts the client token with Android Keystore. Only ordinary spoken text and up to 12 recent chat turns are sent to the backend by default. Captured screen text is sent only when the user asks for a summary and confirms the privacy dialog; the screen-summary request is excluded from subsequent chat history. Conversation history stays in app memory and can be cleared.
 
 Do not commit backend/.env. Deploy the backend behind HTTPS and keep its client token private. The backend currently provides conversational text replies only; it cannot execute phone actions.
