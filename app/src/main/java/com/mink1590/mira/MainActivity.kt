@@ -239,10 +239,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     override fun onStop() {
         // Speech recognition is foreground-only; never keep the microphone active
         // after Mira is no longer visible (for example, after opening another app).
-        if (recognitionInProgress) {
+        val stoppedActiveRecognition = stopSpeechRecognitionForBackground(recognitionInProgress) {
             userRequestedStop = true
             recognitionInProgress = false
             runCatching { speechRecognizer?.cancel() }
+        }
+        if (stoppedActiveRecognition) {
             status.value = "Listening paused while Mira is in the background."
         }
         super.onStop()
