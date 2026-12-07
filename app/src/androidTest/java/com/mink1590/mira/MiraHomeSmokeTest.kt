@@ -53,4 +53,30 @@ class MiraHomeSmokeTest {
         composeRule.onNodeWithText("Enable screen access").assertIsDisplayed()
     }
 
+
+    @Test
+    fun notificationSettingsShortcutAppearsWhenNotificationsAreBlocked() {
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+
+        fun setNotificationAppOp(mode: String) {
+            val descriptor = instrumentation.uiAutomation.executeShellCommand(
+                "appops set com.mink1590.mira POST_NOTIFICATION $mode"
+            )
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use {
+                it.readBytes()
+            }
+        }
+
+        try {
+            setNotificationAppOp("ignore")
+            composeRule.activityRule.scenario.recreate()
+            composeRule.waitForIdle()
+            composeRule.onNodeWithText("Open notification settings")
+                .performScrollTo()
+                .assertIsDisplayed()
+        } finally {
+            setNotificationAppOp("default")
+        }
+    }
+
 }
