@@ -3,10 +3,14 @@ from unittest.mock import MagicMock, patch
 
 from fastapi import HTTPException
 
-from main import ChatMessage, ChatRequest, chat, valid_client_token
+from main import ChatMessage, ChatRequest, chat, health, valid_client_token
 
 
 class TokenValidationTests(unittest.TestCase):
+    def test_health_endpoint_reports_ok_without_provider_credentials(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertEqual({"status": "ok"}, health())
+
     def test_accepts_matching_token(self):
         self.assertTrue(valid_client_token("a-long-token", "a-long-token"))
 
