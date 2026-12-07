@@ -39,9 +39,6 @@ class ReminderReceiver : BroadcastReceiver() {
         // Mira will surface it as overdue when opened; restore() can deliver it if permission returns.
         if (!ReminderNotificationAccess.isAllowed(context)) return
 
-        ReminderStore.remove(context, notificationId)
-        ReminderScheduler.removeLegacyId(context, notificationId)
-
         val manager = context.getSystemService(NotificationManager::class.java)
 
         if (Build.VERSION.SDK_INT >= 26) {
@@ -70,7 +67,11 @@ class ReminderReceiver : BroadcastReceiver() {
             .setDefaults(Notification.DEFAULT_ALL)
             .setCategory(Notification.CATEGORY_REMINDER)
             .build()
+        // Consume the persisted reminder only after Android accepts the notification.
+        // If delivery throws, the record remains available for a later restore/retry.
         manager.notify(notificationId, notification)
+        ReminderStore.remove(context, notificationId)
+        ReminderScheduler.removeLegacyId(context, notificationId)
     }
 
     companion object {
