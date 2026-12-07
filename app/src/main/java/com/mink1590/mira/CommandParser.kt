@@ -142,6 +142,7 @@ object CommandParser {
             .replace(Regex("(?i)^(please\\s+|can you\\s+|could you\\s+|would you\\s+)+"), "")
             .replace(Regex("[?.!,]+$"), "")
             .replace(Regex("(?i)\\s+please$"), "")
+            .replace(Regex("(?i)\\s+for me$"), "")
             .trim()
 
         val english = Regex("(?i)^(open|launch|start)\\s+(.+)$").matchEntire(cleaned)
