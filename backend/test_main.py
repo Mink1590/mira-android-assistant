@@ -68,5 +68,35 @@ class TokenValidationTests(unittest.TestCase):
         self.assertEqual(600, provider.responses.create.call_args.kwargs["max_output_tokens"])
 
 
+    def test_chat_request_rejects_message_over_4000_characters(self):
+        with self.assertRaises(ValueError):
+            ChatRequest(message="x" * 4001)
+
+    def test_chat_request_rejects_more_than_12_history_turns(self):
+        history = [ChatMessage(role="user", content="x") for _ in range(13)]
+        with self.assertRaises(ValueError):
+            ChatRequest(message="Hello", history=history)
+
+    def test_chat_message_rejects_empty_content(self):
+        with self.assertRaises(ValueError):
+            ChatMessage(role="assistant", content="")
+
+    def test_provider_failure_is_sanitized(self):
+        request = ChatRequest(message="Hello")
+        provider = MagicMock()
+        provider.responses.create.side_effect = RuntimeError("secret provider diagnostic")
+        with patch.dict("os.environ", {
+            "MIRA_CLIENT_TOKEN": "expected-token",
+            "OPENAI_API_KEY": "server-only-key",
+            "OPENAI_MODEL": "test-model",
+        }):
+            with patch("main.OpenAI", return_value=provider):
+                with self.assertRaises(HTTPException) as raised:
+                    chat(request, authorization="Bearer expected-token")
+        self.assertEqual(502, raised.exception.status_code)
+        self.assertEqual("The AI service is temporarily unavailable.", raised.exception.detail)
+        self.assertNotIn("secret provider diagnostic", raised.exception.detail)
+
+
 if __name__ == "__main__":
     unittest.main()
