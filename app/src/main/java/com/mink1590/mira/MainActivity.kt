@@ -119,7 +119,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             startListening()
         } else {
             val prefs = getSharedPreferences("mira_settings", MODE_PRIVATE)
-            val wasRequestedBefore = prefs.getBoolean("microphone_permission_requested", false)
+            val wasRequestedBefore = prefs.getBoolean("microphone_permission_requested_before_current_attempt", false)
+            prefs.edit().remove("microphone_permission_requested_before_current_attempt").apply()
             val showRationale = shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
             status.value = microphonePermissionDenialMessage(wasRequestedBefore, showRationale)
         }
@@ -523,7 +524,10 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         ) {
             startListening()
         } else {
-            getSharedPreferences("mira_settings", MODE_PRIVATE).edit()
+            val prefs = getSharedPreferences("mira_settings", MODE_PRIVATE)
+            val wasRequestedBefore = prefs.getBoolean("microphone_permission_requested", false)
+            prefs.edit()
+                .putBoolean("microphone_permission_requested_before_current_attempt", wasRequestedBefore)
                 .putBoolean("microphone_permission_requested", true)
                 .apply()
             microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
