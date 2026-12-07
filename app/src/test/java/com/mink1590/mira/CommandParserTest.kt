@@ -274,7 +274,10 @@ class CommandParserTest {
     @Test
     fun speechOutputDoesNotQueueWhenTextToSpeechIsNotReady() {
         var queued = false
-        val result = queueSpeechIfReady(isReady = false) { queued = true }
+        val result = queueSpeechIfReady(isReady = false) {
+            queued = true
+            0
+        }
         assertEquals(SpeechQueueResult.NOT_READY, result)
         assertFalse(queued)
     }
@@ -282,7 +285,10 @@ class CommandParserTest {
     @Test
     fun speechOutputQueuesWhenTextToSpeechIsReady() {
         var queued = false
-        val result = queueSpeechIfReady(isReady = true) { queued = true }
+        val result = queueSpeechIfReady(isReady = true) {
+            queued = true
+            0
+        }
         assertEquals(SpeechQueueResult.QUEUED, result)
         assertTrue(queued)
     }
