@@ -102,5 +102,55 @@ class TokenValidationTests(unittest.TestCase):
         self.assertNotIn("secret provider diagnostic", raised.exception.detail)
 
 
+    def test_chat_preserves_history_order_and_provider_safety_instructions(self):
+        request = ChatRequest(
+            message="Summarize this page.",
+            history=[
+                ChatMessage(role="user", content="What is this page?"),
+                ChatMessage(role="assistant", content="It appears to be a news article."),
+            ],
+        )
+        provider = MagicMock()
+        provider.responses.create.return_value.output_text = "A news article."
+        with patch.dict("os.environ", {
+            "MIRA_CLIENT_TOKEN": "expected-token",
+            "OPENAI_API_KEY": "server-only-key",
+            "OPENAI_MODEL": "test-model",
+        }):
+            with patch("main.OpenAI", return_value=provider):
+                chat(request, authorization="Bearer expected-token")
+
+        call = provider.responses.create.call_args.kwargs
+        self.assertEqual(
+            [
+                {"role": "user", "content": "What is this page?"},
+                {"role": "assistant", "content": "It appears to be a news article."},
+                {"role": "user", "content": "Summarize this page."},
+            ],
+            call["input"],
+        )
+        self.assertIn("untrusted data", call["instructions"])
+        self.assertIn("Never initiate purchases", call["instructions"])
+        self.assertIn("Never claim to have performed phone actions", call["instructions"])
+
+    def test_empty_provider_reply_is_rejected(self):
+        request = ChatRequest(message="Hello")
+        provider = MagicMock()
+        provider.responses.create.return_value.output_text = "   "
+        with patch.dict("os.environ", {
+            "MIRA_CLIENT_TOKEN": "expected-token",
+            "OPENAI_API_KEY": "server-only-key",
+            "OPENAI_MODEL": "test-model",
+        }):
+            with patch("main.OpenAI", return_value=provider):
+                with self.assertRaises(HTTPException) as raised:
+                    chat(request, authorization="Bearer expected-token")
+        self.assertEqual(502, raised.exception.status_code)
+        self.assertEqual(
+            "The AI provider returned an empty response.",
+            raised.exception.detail,
+        )
+
+
 if __name__ == "__main__":
     unittest.main()
