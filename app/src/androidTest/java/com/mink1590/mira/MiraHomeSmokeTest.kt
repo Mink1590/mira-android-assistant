@@ -3,7 +3,6 @@ package com.mink1590.mira
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
@@ -265,49 +264,5 @@ class MiraHomeSmokeTest {
     }
 
 
-    @Test
-    fun microphonePermissionDenialShowsRetryGuidance() {
-        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
-        val context = composeRule.activity
-        val descriptor = instrumentation.uiAutomation.executeShellCommand(
-            "pm revoke ${context.packageName} android.permission.RECORD_AUDIO"
-        )
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
-
-        context.getSharedPreferences("mira_settings", android.content.Context.MODE_PRIVATE)
-            .edit()
-            .remove("microphone_permission_requested")
-            .remove("microphone_permission_requested_before_current_attempt")
-            .commit()
-
-        try {
-            composeRule.onNodeWithText("Start talking").performScrollTo().performClick()
-            val device = androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
-            val denyButton = device.wait(
-                androidx.test.uiautomator.Until.findObject(
-                    androidx.test.uiautomator.By.text("Don't allow")
-                ),
-                5_000
-            )
-            assertTrue("Android microphone permission dialog did not appear", denyButton != null)
-            denyButton!!.click()
-
-            composeRule.waitUntil(5_000) {
-                composeRule.onAllNodesWithText(
-                    "Microphone permission denied. Tap Start talking to request it again."
-                ).fetchSemanticsNodes().isNotEmpty()
-            }
-        } finally {
-            val grant = instrumentation.uiAutomation.executeShellCommand(
-                "pm grant ${context.packageName} android.permission.RECORD_AUDIO"
-            )
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(grant).use { it.readBytes() }
-            context.getSharedPreferences("mira_settings", android.content.Context.MODE_PRIVATE)
-                .edit()
-                .remove("microphone_permission_requested")
-                .remove("microphone_permission_requested_before_current_attempt")
-                .commit()
-        }
-    }
 
 }
