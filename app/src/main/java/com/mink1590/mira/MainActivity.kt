@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val status = mutableStateOf("Ready")
     private val speechLanguage = mutableStateOf("en-US")
     private val screenAccessEnabled = mutableStateOf(false)
+    private val notificationAccessAllowed = mutableStateOf(true)
     private val showScreenAccessDisclosure = mutableStateOf(false)
     private val pendingPhoneNumber = mutableStateOf<String?>(null)
     private val pendingContactName = mutableStateOf<String?>(null)
@@ -155,6 +156,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
                 MiraHome(
                     transcript = transcript.value,
                     status = status.value,
+                    notificationAccessAllowed = notificationAccessAllowed.value,
+                    onOpenNotificationSettings = ::openNotificationSettings,
                     selectedLanguage = speechLanguage.value,
                     onSelectLanguage = ::selectLanguage,
                     onStartListening = ::requestMicrophoneAndListen,
@@ -202,6 +205,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         screenAccessEnabled.value = isAccessibilityServiceEnabled()
         ReminderScheduler.restore(this)
         val notificationsAllowed = ReminderNotificationAccess.isAllowed(this)
+        notificationAccessAllowed.value = notificationsAllowed
         val overdue = ReminderStore.pending(this).filter { it.triggerAtMillis <= System.currentTimeMillis() }
         if (!notificationsAllowed && overdue.isNotEmpty()) {
             status.value = if (overdue.size == 1) {
@@ -209,6 +213,15 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             } else {
                 "${overdue.size} reminders are overdue. Enable Mira notifications in Android Settings."
             }
+        }
+    }
+
+    private fun openNotificationSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        }
+        runCatching { startActivity(intent) }.onFailure {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
         }
     }
 
@@ -410,6 +423,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         try {
             ReminderScheduler.saveAndSchedule(this, record)
             val notificationsAllowed = ReminderNotificationAccess.isAllowed(this)
+            notificationAccessAllowed.value = notificationsAllowed
             if (notificationsAllowed) {
                 status.value = "Reminder set for ${reminder.delayMinutes} minutes"
                 speak("Reminder set. I'll remind you in ${reminder.delayMinutes} minutes to ${reminder.message}.")
@@ -829,6 +843,8 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 private fun MiraHome(
     transcript: String,
     status: String,
+    notificationAccessAllowed: Boolean,
+    onOpenNotificationSettings: () -> Unit,
     selectedLanguage: String,
     onSelectLanguage: (String) -> Unit,
     onStartListening: () -> Unit,
@@ -887,6 +903,11 @@ private fun MiraHome(
                 ) {
                     Text("Talk to Mira", style = MaterialTheme.typography.titleLarge)
                     Text(status, style = MaterialTheme.typography.labelMedium)
+                    if (!notificationAccessAllowed) {
+                        Button(onClick = onOpenNotificationSettings) {
+                            Text("Open notification settings")
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Button(onClick = { onSelectLanguage("en-US") }) { Text(if (selectedLanguage == "en-US") "✓ English" else "English") }
                         Button(onClick = { onSelectLanguage("hi-IN") }) { Text(if (selectedLanguage == "hi-IN") "✓ हिन्दी" else "हिन्दी") }
