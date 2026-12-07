@@ -281,6 +281,30 @@ class CommandParserTest {
     }
 
     @Test
+    fun microphonePermissionDenialExplainsRetryWhenRationaleIsAvailable() {
+        assertEquals(
+            "Microphone permission denied. Tap Start talking to request it again.",
+            microphonePermissionDenialMessage(wasRequestedBefore = true, shouldShowRationale = true)
+        )
+    }
+
+    @Test
+    fun microphonePermissionDenialExplainsSettingsAfterRepeatedDenial() {
+        assertEquals(
+            "Microphone permission is blocked. Enable it in Android Settings > Apps > Mira AI > Permissions.",
+            microphonePermissionDenialMessage(wasRequestedBefore = true, shouldShowRationale = false)
+        )
+    }
+
+    @Test
+    fun firstMicrophonePermissionDenialAllowsAnotherRequest() {
+        assertEquals(
+            "Microphone permission denied. Tap Start talking to request it again.",
+            microphonePermissionDenialMessage(wasRequestedBefore = false, shouldShowRationale = false)
+        )
+    }
+
+    @Test
     fun speechRecognizerCancellationHandlesUnavailableEngineSafely() {
         var called = false
         assertTrue(cancelSpeechRecognizerSafely { called = true })

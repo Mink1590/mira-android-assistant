@@ -115,8 +115,14 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private val microphonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (granted) startListening()
-        else status.value = "Microphone permission is required for voice input."
+        if (granted) {
+            startListening()
+        } else {
+            val prefs = getSharedPreferences("mira_settings", MODE_PRIVATE)
+            val wasRequestedBefore = prefs.getBoolean("microphone_permission_requested", false)
+            val showRationale = shouldShowRequestPermissionRationale(Manifest.permission.RECORD_AUDIO)
+            status.value = microphonePermissionDenialMessage(wasRequestedBefore, showRationale)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -517,6 +523,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         ) {
             startListening()
         } else {
+            getSharedPreferences("mira_settings", MODE_PRIVATE).edit()
+                .putBoolean("microphone_permission_requested", true)
+                .apply()
             microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
