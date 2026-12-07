@@ -164,6 +164,32 @@ class MiraHomeSmokeTest {
 
 
     @Test
+    fun malformedShortBackendTokenIsClearedOnRead() {
+        val context = composeRule.activity
+        SecureTokenStore.clear(context)
+        val preferences = context.getSharedPreferences(
+            "mira_secure_settings",
+            android.content.Context.MODE_PRIVATE
+        )
+        try {
+            preferences.edit()
+                .putString(
+                    "backend_token",
+                    android.util.Base64.encodeToString(
+                        ByteArray(12),
+                        android.util.Base64.NO_WRAP
+                    )
+                )
+                .commit()
+
+            assertNull(SecureTokenStore.read(context))
+            assertNull(preferences.getString("backend_token", null))
+        } finally {
+            SecureTokenStore.clear(context)
+        }
+    }
+
+    @Test
     fun savingBlankBackendTokenClearsExistingSecret() {
         val context = composeRule.activity
         SecureTokenStore.clear(context)
