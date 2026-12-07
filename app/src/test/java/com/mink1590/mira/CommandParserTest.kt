@@ -220,4 +220,35 @@ class CommandParserTest {
         assertFalse(consumed)
     }
 
+    @Test
+    fun settingsLaunchUsesPrimaryDestinationWhenAvailable() {
+        var fallbackCalled = false
+        val result = launchWithFallback(
+            primary = { },
+            fallback = { fallbackCalled = true }
+        )
+        assertEquals(LaunchFallbackResult.PRIMARY, result)
+        assertFalse(fallbackCalled)
+    }
+
+    @Test
+    fun settingsLaunchUsesFallbackWhenPrimaryFails() {
+        var fallbackCalled = false
+        val result = launchWithFallback(
+            primary = { throw IllegalStateException("settings activity unavailable") },
+            fallback = { fallbackCalled = true }
+        )
+        assertEquals(LaunchFallbackResult.FALLBACK, result)
+        assertTrue(fallbackCalled)
+    }
+
+    @Test
+    fun settingsLaunchReportsFailureWhenBothDestinationsFail() {
+        val result = launchWithFallback(
+            primary = { throw IllegalStateException("primary unavailable") },
+            fallback = { throw IllegalStateException("fallback unavailable") }
+        )
+        assertEquals(LaunchFallbackResult.FAILED, result)
+    }
+
 }
