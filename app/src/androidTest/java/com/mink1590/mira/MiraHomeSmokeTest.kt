@@ -6,6 +6,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.fail
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -238,5 +240,27 @@ class MiraHomeSmokeTest {
         }
     }
 
+
+    @Test
+    fun reminderIsConsumedOnlyAfterNotificationDeliverySucceeds() {
+        val events = mutableListOf<String>()
+        deliverReminderThenConsume(
+            deliverNotification = { events += "delivered" },
+            consumeReminder = { events += "consumed" }
+        )
+        assertEquals(listOf("delivered", "consumed"), events)
+
+        var consumedAfterFailure = false
+        try {
+            deliverReminderThenConsume(
+                deliverNotification = { throw IllegalStateException("notification rejected") },
+                consumeReminder = { consumedAfterFailure = true }
+            )
+            fail("Expected notification delivery to fail")
+        } catch (_: IllegalStateException) {
+            // Expected: a failed notification must leave the reminder stored.
+        }
+        assertFalse(consumedAfterFailure)
+    }
 
 }
