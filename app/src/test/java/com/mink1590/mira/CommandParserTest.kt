@@ -271,4 +271,28 @@ class CommandParserTest {
         assertEquals(0, cancelCount)
     }
 
+    @Test
+    fun speechOutputDoesNotQueueWhenTextToSpeechIsNotReady() {
+        var queued = false
+        val result = queueSpeechIfReady(isReady = false) { queued = true }
+        assertEquals(SpeechQueueResult.NOT_READY, result)
+        assertFalse(queued)
+    }
+
+    @Test
+    fun speechOutputQueuesWhenTextToSpeechIsReady() {
+        var queued = false
+        val result = queueSpeechIfReady(isReady = true) { queued = true }
+        assertEquals(SpeechQueueResult.QUEUED, result)
+        assertTrue(queued)
+    }
+
+    @Test
+    fun speechOutputReportsEngineFailureWithoutCrashingCaller() {
+        val result = queueSpeechIfReady(isReady = true) {
+            throw IllegalStateException("TTS engine unavailable")
+        }
+        assertEquals(SpeechQueueResult.FAILED, result)
+    }
+
 }

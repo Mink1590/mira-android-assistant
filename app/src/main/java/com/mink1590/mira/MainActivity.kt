@@ -590,8 +590,11 @@ class MainActivity : ComponentActivity(), RecognitionListener {
 
     private fun speak(message: String) {
         lastSpokenMessage = message
-        if (ttsReady) {
+        when (queueSpeechIfReady(ttsReady && textToSpeech != null) {
             textToSpeech?.speak(message, TextToSpeech.QUEUE_FLUSH, null, "mira-response")
+        }) {
+            SpeechQueueResult.FAILED -> status.value = "Couldn't play the voice response. Check your text-to-speech settings."
+            SpeechQueueResult.NOT_READY, SpeechQueueResult.QUEUED -> Unit
         }
     }
 
