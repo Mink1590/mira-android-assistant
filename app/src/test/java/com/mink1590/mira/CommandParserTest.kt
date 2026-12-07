@@ -194,4 +194,30 @@ class CommandParserTest {
     fun rejectsEmptyAppName() {
         assertNull(CommandParser.appToOpen("Open"))
     }
+    @Test
+    fun reminderIsConsumedOnlyAfterNotificationDeliverySucceeds() {
+        val events = mutableListOf<String>()
+
+        deliverReminderThenConsume(
+            deliverNotification = { events.add("delivered") },
+            consumeReminder = { events.add("consumed") }
+        )
+
+        assertEquals(listOf("delivered", "consumed"), events)
+    }
+
+    @Test
+    fun failedReminderDeliveryDoesNotConsumeStoredReminder() {
+        var consumed = false
+
+        assertThrows(IllegalStateException::class.java) {
+            deliverReminderThenConsume(
+                deliverNotification = { throw IllegalStateException("notification failed") },
+                consumeReminder = { consumed = true }
+            )
+        }
+
+        assertFalse(consumed)
+    }
+
 }
