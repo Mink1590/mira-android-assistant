@@ -21,6 +21,13 @@ class CommandParserTest {
     }
 
     @Test
+    fun parsesNaturalPoliteOpenCommandVariations() {
+        assertEquals("WhatsApp", CommandParser.appToOpen("Open WhatsApp please"))
+        assertEquals("Gmail", CommandParser.appToOpen("Would you open Gmail?"))
+        assertEquals("Chrome", CommandParser.appToOpen("Mira, would you please launch Chrome"))
+    }
+
+    @Test
     fun parsesHindiOpenCommand() {
         assertEquals("WhatsApp", CommandParser.appToOpen("WhatsApp kholo"))
     }
