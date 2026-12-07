@@ -162,4 +162,26 @@ class MiraHomeSmokeTest {
         }
     }
 
+
+    @Test
+    fun savingBlankBackendTokenClearsExistingSecret() {
+        val context = composeRule.activity
+        SecureTokenStore.clear(context)
+        try {
+            SecureTokenStore.save(context, "token-before-clear")
+            assertEquals("token-before-clear", SecureTokenStore.read(context))
+
+            SecureTokenStore.save(context, "   ")
+            assertNull(SecureTokenStore.read(context))
+
+            val storedCiphertext = context.getSharedPreferences(
+                "mira_secure_settings",
+                android.content.Context.MODE_PRIVATE
+            ).getString("backend_token", null)
+            assertNull(storedCiphertext)
+        } finally {
+            SecureTokenStore.clear(context)
+        }
+    }
+
 }
