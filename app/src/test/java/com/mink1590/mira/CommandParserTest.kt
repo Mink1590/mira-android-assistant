@@ -295,4 +295,15 @@ class CommandParserTest {
         assertEquals(SpeechQueueResult.FAILED, result)
     }
 
+    @Test
+    fun speechOutputReportsNonSuccessEngineResultAsFailure() {
+        var queued = false
+        val result = queueSpeechIfReady(isReady = true, successCode = 0) {
+            queued = true
+            -1
+        }
+        assertEquals(SpeechQueueResult.FAILED, result)
+        assertTrue(queued)
+    }
+
 }
