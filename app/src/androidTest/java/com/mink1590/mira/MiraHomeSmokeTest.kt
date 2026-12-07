@@ -136,4 +136,30 @@ class MiraHomeSmokeTest {
         }
     }
 
+
+    @Test
+    fun reminderStoreRecoversFromMalformedPersistedJson() {
+        val context = composeRule.activity
+        val preferences = context.getSharedPreferences(
+            "mira_reminders",
+            android.content.Context.MODE_PRIVATE
+        )
+        ReminderStore.clear(context)
+        try {
+            preferences.edit().putString("pending_reminders", "{invalid-json").commit()
+            assertEquals(emptyList<ReminderRecord>(), ReminderStore.pending(context))
+
+            val recovered = ReminderRecord(
+                id = 4103,
+                message = "Recovered reminder",
+                triggerAtMillis = 1_900_000_200_000L,
+                createdAtMillis = 300L
+            )
+            ReminderStore.save(context, recovered)
+            assertEquals(listOf(recovered), ReminderStore.pending(context))
+        } finally {
+            ReminderStore.clear(context)
+        }
+    }
+
 }
