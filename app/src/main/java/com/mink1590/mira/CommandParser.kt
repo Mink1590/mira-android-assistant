@@ -139,8 +139,9 @@ object CommandParser {
     fun appToOpen(spokenText: String): String? {
         val cleaned = spokenText.trim()
             .replace(Regex("(?i)^mira[, ]*"), "")
-            .replace(Regex("(?i)^(please\\s+|can you\\s+|could you\\s+)+"), "")
+            .replace(Regex("(?i)^(please\\s+|can you\\s+|could you\\s+|would you\\s+)+"), "")
             .replace(Regex("[?.!,]+$"), "")
+            .replace(Regex("(?i)\\s+please$"), "")
             .trim()
 
         val english = Regex("(?i)^(open|launch|start)\\s+(.+)$").matchEntire(cleaned)
