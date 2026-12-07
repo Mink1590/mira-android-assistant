@@ -13,10 +13,7 @@ import android.os.Build
 
 object ReminderNotificationAccess {
     fun isAllowed(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return false
+        if (!ReminderNotificationAccess.isAllowed(context)) return false
 
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return false
