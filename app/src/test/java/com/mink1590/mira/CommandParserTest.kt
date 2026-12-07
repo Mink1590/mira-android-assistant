@@ -251,4 +251,24 @@ class CommandParserTest {
         assertEquals(LaunchFallbackResult.FAILED, result)
     }
 
+    @Test
+    fun backgroundTransitionCancelsOnlyAnActiveSpeechSession() {
+        var cancelCount = 0
+        val stopped = stopSpeechRecognitionForBackground(isRecognitionInProgress = true) {
+            cancelCount++
+        }
+        assertTrue(stopped)
+        assertEquals(1, cancelCount)
+    }
+
+    @Test
+    fun backgroundTransitionLeavesIdleSpeechRecognizerUntouched() {
+        var cancelCount = 0
+        val stopped = stopSpeechRecognitionForBackground(isRecognitionInProgress = false) {
+            cancelCount++
+        }
+        assertFalse(stopped)
+        assertEquals(0, cancelCount)
+    }
+
 }
