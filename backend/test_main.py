@@ -130,7 +130,7 @@ class TokenValidationTests(unittest.TestCase):
             call["input"],
         )
         self.assertIn("untrusted data", call["instructions"])
-        self.assertIn("Never initiate purchases", call["instructions"])
+        self.assertIn("Do not initiate purchases", call["instructions"])
         self.assertIn("Never claim to have performed phone actions", call["instructions"])
 
     def test_empty_provider_reply_is_rejected(self):
