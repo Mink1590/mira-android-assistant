@@ -5,6 +5,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 
@@ -79,4 +81,19 @@ class MiraHomeSmokeTest {
         }
     }
 
+
+    @Test
+    fun secureBackendTokenCanBeSavedReadAndCleared() {
+        val context = composeRule.activity
+        SecureTokenStore.clear(context)
+        try {
+            SecureTokenStore.save(context, "instrumentation-test-token")
+            assertEquals("instrumentation-test-token", SecureTokenStore.read(context))
+
+            SecureTokenStore.clear(context)
+            assertNull(SecureTokenStore.read(context))
+        } finally {
+            SecureTokenStore.clear(context)
+        }
+    }
 }
