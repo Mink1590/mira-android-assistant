@@ -13,7 +13,10 @@ import android.os.Build
 
 object ReminderNotificationAccess {
     fun isAllowed(context: Context): Boolean {
-        if (!ReminderNotificationAccess.isAllowed(context)) return false
+        if (Build.VERSION.SDK_INT >= 33 &&
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return false
 
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) return false
@@ -34,10 +37,7 @@ class ReminderReceiver : BroadcastReceiver() {
         val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, 1001)
         // Keep the reminder persisted if permission was revoked after it was scheduled.
         // Mira will surface it as overdue when opened; restore() can deliver it if permission returns.
-        if (Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
-            PackageManager.PERMISSION_GRANTED
-        ) return
+        if (!ReminderNotificationAccess.isAllowed(context)) return
 
         ReminderStore.remove(context, notificationId)
         ReminderScheduler.removeLegacyId(context, notificationId)
