@@ -7,6 +7,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -236,5 +237,63 @@ class MiraHomeSmokeTest {
             SecureTokenStore.clear(context)
         }
     }
+
+
+    @Test
+    fun reminderIsConsumedOnlyAfterNotificationDeliverySucceeds() {
+        val context = composeRule.activity
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        val notificationManager = context.getSystemService(android.app.NotificationManager::class.java)
+
+        fun shell(command: String) {
+            val descriptor = instrumentation.uiAutomation.executeShellCommand(command)
+            android.os.ParcelFileDescriptor.AutoCloseInputStream(descriptor).use {
+                it.readBytes()
+            }
+        }
+
+        val deliveredId = 4201
+        val blockedId = 4202
+        try {
+            shell("pm grant com.mink1590.mira android.permission.POST_NOTIFICATIONS")
+            shell("appops set com.mink1590.mira POST_NOTIFICATION allow")
+            assertTrue(ReminderNotificationAccess.isAllowed(context))
+
+            ReminderStore.save(
+                context,
+                ReminderRecord(deliveredId, "Delivered reminder", System.currentTimeMillis() + 60_000L)
+            )
+            ReminderReceiver().onReceive(
+                context,
+                android.content.Intent(context, ReminderReceiver::class.java)
+                    .putExtra(ReminderReceiver.EXTRA_MESSAGE, "Delivered reminder")
+                    .putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, deliveredId)
+            )
+
+            assertTrue(ReminderStore.pending(context).none { it.id == deliveredId })
+            assertTrue(notificationManager.activeNotifications.any { it.id == deliveredId })
+
+            ReminderStore.save(
+                context,
+                ReminderRecord(blockedId, "Blocked reminder", System.currentTimeMillis() + 60_000L)
+            )
+            shell("appops set com.mink1590.mira POST_NOTIFICATION ignore")
+            assertTrue(!ReminderNotificationAccess.isAllowed(context))
+            ReminderReceiver().onReceive(
+                context,
+                android.content.Intent(context, ReminderReceiver::class.java)
+                    .putExtra(ReminderReceiver.EXTRA_MESSAGE, "Blocked reminder")
+                    .putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, blockedId)
+            )
+            assertTrue(ReminderStore.pending(context).any { it.id == blockedId })
+        } finally {
+            notificationManager.cancel(deliveredId)
+            ReminderStore.remove(context, deliveredId)
+            ReminderStore.remove(context, blockedId)
+            shell("appops set com.mink1590.mira POST_NOTIFICATION default")
+            shell("pm revoke com.mink1590.mira android.permission.POST_NOTIFICATIONS")
+        }
+    }
+
 
 }
