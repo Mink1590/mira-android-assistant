@@ -96,4 +96,44 @@ class MiraHomeSmokeTest {
             SecureTokenStore.clear(context)
         }
     }
+
+    @Test
+    fun reminderStorePersistsUpdatesAndRemovals() {
+        val context = composeRule.activity
+        ReminderStore.clear(context)
+        try {
+            val first = ReminderRecord(
+                id = 4101,
+                message = "First reminder",
+                triggerAtMillis = 1_900_000_000_000L,
+                createdAtMillis = 100L
+            )
+            val updatedFirst = first.copy(
+                message = "Updated first reminder",
+                createdAtMillis = 150L
+            )
+            val second = ReminderRecord(
+                id = 4102,
+                message = "Second reminder",
+                triggerAtMillis = 1_900_000_100_000L,
+                createdAtMillis = 200L
+            )
+
+            ReminderStore.save(context, first)
+            ReminderStore.save(context, updatedFirst)
+            ReminderStore.save(context, second)
+
+            assertEquals(listOf(updatedFirst, second), ReminderStore.pending(context))
+            assertEquals(second, ReminderStore.latest(context))
+
+            ReminderStore.remove(context, first.id)
+            assertEquals(listOf(second), ReminderStore.pending(context))
+
+            ReminderStore.clear(context)
+            assertEquals(emptyList<ReminderRecord>(), ReminderStore.pending(context))
+        } finally {
+            ReminderStore.clear(context)
+        }
+    }
+
 }
