@@ -784,8 +784,12 @@ class MainActivity : ComponentActivity(), RecognitionListener {
             return
         }
         userRequestedStop = false
-        if (error == SpeechRecognizer.ERROR_CLIENT ||
-            error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+        if (shouldRecreateSpeechRecognizer(
+                errorCode = error,
+                clientErrorCode = SpeechRecognizer.ERROR_CLIENT,
+                busyErrorCode = SpeechRecognizer.ERROR_RECOGNIZER_BUSY,
+                serverDisconnectedErrorCode = SpeechRecognizer.ERROR_SERVER_DISCONNECTED
+            )
         ) {
             recreateSpeechRecognizer()
             status.value = "Speech service reset. Tap Start talking to try again."

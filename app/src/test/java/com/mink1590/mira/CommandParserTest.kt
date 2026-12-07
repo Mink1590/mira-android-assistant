@@ -281,6 +281,34 @@ class CommandParserTest {
     }
 
     @Test
+    fun speechRecognizerRecoveryHandlesServiceDisconnectAndBusyStates() {
+        assertTrue(
+            shouldRecreateSpeechRecognizer(
+                errorCode = 11,
+                clientErrorCode = 5,
+                busyErrorCode = 8,
+                serverDisconnectedErrorCode = 11
+            )
+        )
+        assertTrue(
+            shouldRecreateSpeechRecognizer(
+                errorCode = 8,
+                clientErrorCode = 5,
+                busyErrorCode = 8,
+                serverDisconnectedErrorCode = 11
+            )
+        )
+        assertFalse(
+            shouldRecreateSpeechRecognizer(
+                errorCode = 7,
+                clientErrorCode = 5,
+                busyErrorCode = 8,
+                serverDisconnectedErrorCode = 11
+            )
+        )
+    }
+
+    @Test
     fun speechOutputDoesNotQueueWhenTextToSpeechIsNotReady() {
         var queued = false
         val result = queueSpeechIfReady(isReady = false) {
