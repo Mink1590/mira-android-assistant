@@ -138,14 +138,14 @@ object CommandParser {
 
     fun appToOpen(spokenText: String): String? {
         val cleaned = spokenText.trim()
-            .replace(Regex("(?i)^mira[, ]*"), "")
+            .replace(Regex("(?i)^(?:mira|mera)[, ]*"), "")
             .replace(Regex("(?i)^(please\\s+|can you\\s+|could you\\s+|would you\\s+)+"), "")
             .replace(Regex("[?.!,]+$"), "")
             .replace(Regex("(?i)\\s+please$"), "")
             .replace(Regex("(?i)\\s+for me$"), "")
             .trim()
 
-        val english = Regex("(?i)^(open|launch|start)\\s+(.+)$").matchEntire(cleaned)
+        val english = Regex("(?i)^(open|launch|start)\\s+(?:my\\s+)?(.+)$").matchEntire(cleaned)
         val hindi = Regex("(?i)^(.+?)\\s+(?:खोलो|खोल दो|ओपन करो|kholo|khol do|open karo)$").matchEntire(cleaned)
 
         return (english?.groupValues?.get(2) ?: hindi?.groupValues?.get(1))

@@ -27,6 +27,8 @@ class CommandParserTest {
         assertEquals("Chrome", CommandParser.appToOpen("Mira, would you please launch Chrome"))
         assertEquals("WhatsApp", CommandParser.appToOpen("Could you please open WhatsApp for me?"))
         assertEquals("Groww", CommandParser.appToOpen("Please open Groww for me"))
+        assertEquals("WhatsApp", CommandParser.appToOpen("Mera please open my WhatsApp"))
+        assertEquals("WhatsApp", CommandParser.appToOpen("Mira, open my WhatsApp"))
     }
 
     @Test
