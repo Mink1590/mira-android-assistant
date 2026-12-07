@@ -23,3 +23,14 @@ internal fun cancelSpeechRecognizerSafely(cancel: () -> Unit): Boolean = try {
 } catch (_: Exception) {
     false
 }
+
+/**
+ * Lifecycle cleanup must continue even if a platform speech component has
+ * already shut down or disconnected.
+ */
+internal fun runSpeechCleanupSafely(cleanup: () -> Unit): Boolean = try {
+    cleanup()
+    true
+} catch (_: Exception) {
+    false
+}

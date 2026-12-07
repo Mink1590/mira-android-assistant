@@ -315,6 +315,16 @@ class CommandParserTest {
     }
 
     @Test
+    fun speechCleanupContainsEngineExceptionsAndAllowsLaterCleanup() {
+        var laterCleanupRan = false
+        assertFalse(runSpeechCleanupSafely {
+            throw IllegalStateException("speech engine already shut down")
+        })
+        assertTrue(runSpeechCleanupSafely { laterCleanupRan = true })
+        assertTrue(laterCleanupRan)
+    }
+
+    @Test
     fun speechRecognizerRecoveryHandlesServiceDisconnectAndBusyStates() {
         assertTrue(
             shouldRecreateSpeechRecognizer(

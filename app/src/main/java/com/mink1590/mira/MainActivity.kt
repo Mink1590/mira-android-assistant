@@ -866,9 +866,9 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         activityDestroyed = true
         recognitionInProgress = false
         ttsReady = false
-        speechRecognizer?.destroy()
-        textToSpeech?.stop()
-        textToSpeech?.shutdown()
+        runSpeechCleanupSafely { speechRecognizer?.destroy() }
+        runSpeechCleanupSafely { textToSpeech?.stop() }
+        runSpeechCleanupSafely { textToSpeech?.shutdown() }
         super.onDestroy()
     }
 
