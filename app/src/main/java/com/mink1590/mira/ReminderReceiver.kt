@@ -11,6 +11,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 
+internal fun deliverReminderThenConsume(deliverNotification: () -> Unit, consumeReminder: () -> Unit) {
+    deliverNotification()
+    consumeReminder()
+}
+
 object ReminderNotificationAccess {
     fun isAllowed(context: Context): Boolean {
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -69,9 +74,13 @@ class ReminderReceiver : BroadcastReceiver() {
             .build()
         // Consume the persisted reminder only after Android accepts the notification.
         // If delivery throws, the record remains available for a later restore/retry.
-        manager.notify(notificationId, notification)
-        ReminderStore.remove(context, notificationId)
-        ReminderScheduler.removeLegacyId(context, notificationId)
+        deliverReminderThenConsume(
+            deliverNotification = { manager.notify(notificationId, notification) },
+            consumeReminder = {
+                ReminderStore.remove(context, notificationId)
+                ReminderScheduler.removeLegacyId(context, notificationId)
+            }
+        )
     }
 
     companion object {
