@@ -242,7 +242,7 @@ class MainActivity : ComponentActivity(), RecognitionListener {
         val stoppedActiveRecognition = stopSpeechRecognitionForBackground(recognitionInProgress) {
             userRequestedStop = true
             recognitionInProgress = false
-            runCatching { speechRecognizer?.cancel() }
+            cancelSpeechRecognizerSafely { speechRecognizer?.cancel() }
         }
         if (stoppedActiveRecognition) {
             status.value = "Listening paused while Mira is in the background."
@@ -524,8 +524,13 @@ class MainActivity : ComponentActivity(), RecognitionListener {
     private fun stopListening() {
         userRequestedStop = true
         recognitionInProgress = false
-        speechRecognizer?.cancel()
-        status.value = "Stopped listening"
+        val cancelled = cancelSpeechRecognizerSafely { speechRecognizer?.cancel() }
+        if (!cancelled) {
+            recreateSpeechRecognizer()
+            status.value = "Speech service reset. Listening stopped."
+        } else {
+            status.value = "Stopped listening"
+        }
     }
 
     private fun startListening() {

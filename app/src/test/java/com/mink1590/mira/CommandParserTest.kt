@@ -281,6 +281,16 @@ class CommandParserTest {
     }
 
     @Test
+    fun speechRecognizerCancellationHandlesUnavailableEngineSafely() {
+        var called = false
+        assertTrue(cancelSpeechRecognizerSafely { called = true })
+        assertTrue(called)
+        assertFalse(cancelSpeechRecognizerSafely {
+            throw IllegalStateException("recognizer already disconnected")
+        })
+    }
+
+    @Test
     fun speechRecognizerRecoveryHandlesServiceDisconnectAndBusyStates() {
         assertTrue(
             shouldRecreateSpeechRecognizer(

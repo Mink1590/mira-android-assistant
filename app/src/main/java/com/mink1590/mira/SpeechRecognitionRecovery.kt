@@ -12,3 +12,14 @@ internal fun shouldRecreateSpeechRecognizer(
 ): Boolean = errorCode == clientErrorCode ||
     errorCode == busyErrorCode ||
     errorCode == serverDisconnectedErrorCode
+
+/**
+ * SpeechRecognizer.cancel() can throw when the platform recognition service
+ * has already disconnected. Keep lifecycle callbacks safe in that case.
+ */
+internal fun cancelSpeechRecognizerSafely(cancel: () -> Unit): Boolean = try {
+    cancel()
+    true
+} catch (_: Exception) {
+    false
+}
